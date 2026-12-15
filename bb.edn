@@ -1,0 +1,16 @@
+{:paths ["kimun/packages/apos/onto/src"
+         "kimun/packages/apos/docs/src"]
+ :min-bb-version "1.13.219"
+ :tasks
+ {:requires ([babashka.fs :as fs])
+  kimun {:doc "Corre el CLI de kimun (spike: checkout local en /mnt/ssd/proyectos/kimun; en producción se vendoriza en third_party/kimun como en legos). Uso: bb kimun <args...>"
+         :task (let [bin (or (System/getenv "KIMUN_BIN") "/mnt/ssd/proyectos/kimun/bin/kimun")]
+                 (apply shell bin *command-line-args*))}
+  pkg {:doc "Valida los paquetes kimun del proyecto (kimun/packages/**)"
+       :task (shell "bb" "kimun" "pkg" "check")}
+  generate {:doc "Genera kbs/apos-kimun/ desde desk/atoms/ (kimun declare generate)"
+            :task (shell "bb" "kimun" "declare" "generate")}
+  generate-check {:doc "Comprueba que lo generado está al día (kimun declare generate --check)"
+                  :task (shell "bb" "kimun" "declare" "generate" "--check")}
+  models {:doc "Valida las proyecciones apos.docs contra sus shapes"
+          :task (shell "bb" "kimun" "models" "check")}}}

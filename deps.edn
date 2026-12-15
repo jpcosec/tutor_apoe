@@ -1,0 +1,10 @@
+;; Spike paso 1 (kimun): el tutor como paquete kimun.
+;; kimun se referencia por ruta local absoluta SOLO en este spike; para
+;; vendorizarlo como legos hay que copiar components/*/src + resources de un
+;; commit de kimun a third_party/kimun con su deps.edn de paths (ver
+;; third_party/kimun/VENDORED.md en legos y el informe del spike).
+;; El host real es Babashka (como en kimun): este deps.edn es para editores/JVM.
+{:paths ["kimun/packages/apos/onto/src"
+         "kimun/packages/apos/docs/src"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.8"}
+        kimun/kimun {:local/root "/mnt/ssd/proyectos/kimun"}}}

@@ -31,3 +31,6 @@ superficie/dist/
 third_party/.repo/
 third_party/sldb/
 third_party/pron/
+
+# Estado derivado de kimun (manifiestos de generación; no versionar)
+.kimun/
