@@ -8,8 +8,7 @@
    and `tutor.branches` (anchoring fields stay empty: the ingest step owns
    them in the kimun design, see the spike report)."
   {:iri "urn:kimun:pkg:apos:docs:" :how :declared :by "apos"}
-  (:require [clojure.string :as str]
-            [vocab.dcterms :as dcterms]
+  (:require [vocab.dcterms :as dcterms]
             [apos.onto :as onto]))
 
 ;; ---------------------------------------------------------------------------
@@ -24,17 +23,17 @@
 
 (defn- section-text [doc title]
   (let [sec (first (filter #(= title (:title %)) (:sections doc)))]
-    (when sec (str/trim (str (:text sec))))))
+    (when sec (clojure.string/trim (str (:text sec))))))
 
 (defn- yaml-str [v]
   (let [s (str v)]
     (cond
-      (or (str/blank? s)
+      (or (clojure.string/blank? s)
           (re-find #"(:\s|:\s*$|[#\[\]{}&*?|>'\"%@`])" s)
           (re-find #"^\s|\s$" s)
           (re-find #"^(true|false|null|~|-?[0-9][0-9.]*)$" s)
           (re-find #"^\d{4}-\d{2}-\d{2}" s))
-      (str "'" (str/replace s "'" "''") "'")
+      (str "'" (clojure.string/replace s "'" "''") "'")
       :else s)))
 
 (defn- yaml-list [indent items]
@@ -49,28 +48,29 @@
    ["tabla de contenidos" "Tabla de contenidos"]
    ["introduccion" "Introducción"]])
 
-(defn- parse-int [s] (parse-long (str s)))
+(defn- parse-int [s]
+  (reduce (fn [a ch] (+ (* a 10) (- (int ch) 48))) 0 (seq (str s))))
 
 (defn- numbers-in [s]
   (map #(parse-int %) (re-seq #"\d+" (str s))))
 
 (defn- note-from [core]
-  (let [clauses (map #(str/trim (str/replace % #"^[ .;]+|[ .;]+$" "")) (str/split core #","))
+  (let [clauses (map #(clojure.string/trim (clojure.string/replace % #"^[ .;]+|[ .;]+$" "")) (clojure.string/split core #","))
         pure? (fn [c]
                 (boolean (re-matches
                           #"(?i)(?:(?:capitulos?|secciones|seccion|y|e|,|\d+(?:\.\d+)*|del|prefacio|tabla de contenidos|introduccion)\s*)+"
-                          (strip-accents (str/lower-case c)))))
+                          (strip-accents (clojure.string/lower-case c)))))
         kept (filter #(and (seq %) (not (pure? %))) clauses)]
-    (let [joined (str/join ", " kept)]
+    (let [joined (clojure.string/join ", " kept)]
       (when (seq joined) joined))))
 
 (defn parse-provenance-prose
   "desk `## Procedencia` prose -> provenance entry maps (without the anchoring
    fields pages/excerpt/chunk_ids/nouls/anchored, which the ingest owns)."
   [text]
-  (let [raw (str/join " " (str/split (str (or text "")) #"\s+"))]
+  (let [raw (clojure.string/join " " (clojure.string/split (str (or text "")) #"\s+"))]
     (cond
-      (str/blank? raw)
+      (clojure.string/blank? raw)
       []
 
       (re-find #"(?i)conversaci[oó]n de curaci[oó]n con experto[,:]?\s*(\d{4}-\d{2}-\d{2})?" raw)
@@ -78,10 +78,10 @@
         [{:kind "expert" :note (second m)}])
 
       :else
-      (let [core0 (str/replace raw #"(?i)^\s*fuente principal\s*:\s*" "")
-            core1 (str/replace core0 #"(?i),?\s*(?:en el texto\s+)?extra[ií]do desde(?: el pdf ubicado en)?\s*`[^`]*`\.?\s*$" "")
-            core2 (str/replace core1 #"(?i),?\s*(?:del|en el)\s+libro de arnon et al\.? \(2014\),?" ", ")
-            core (str/trim (str/replace (str/replace core2 #"\s*,(\s*,)+" ",") #"^\s*,|[,;.\s]+$" ""))
+      (let [core0 (clojure.string/replace raw #"(?i)^\s*fuente principal\s*:\s*" "")
+            core1 (clojure.string/replace core0 #"(?i),?\s*(?:en el texto\s+)?extra[ií]do desde(?: el pdf ubicado en)?\s*`[^`]*`\.?\s*$" "")
+            core2 (clojure.string/replace core1 #"(?i),?\s*(?:del|en el)\s+libro de arnon et al\.? \(2014\),?" ", ")
+            core (clojure.string/trim (clojure.string/replace (clojure.string/replace core2 #"\s*,(\s*,)+" ",") #"^\s*,|[,;.\s]+$" ""))
             chapters (loop [ms (re-seq #"(?i)cap[ií]tulos?\s+((?:\d+)(?:\s*,\s*\d+)*(?:\s*(?:y|e)\s*\d+)?)" core)
                             acc []]
                        (if (seq ms)
@@ -96,14 +96,14 @@
                                 (reduce (fn [a n] (if (contains? (set a) n) a (conj a n)))
                                         acc (re-seq #"\d+(?:\.\d+)+" (second (first ms)))))
                          acc))
-            lowered (strip-accents (str/lower-case core))
-            named (mapv second (filter #(str/includes? lowered (first %)) named-parts))
+            lowered (strip-accents (clojure.string/lower-case core))
+            named (mapv second (filter #(clojure.string/includes? lowered (first %)) named-parts))
             named (if (and (some #{"Introducción"} named)
                            (or (seq chapters) (re-find #"(?i)cap[ií]tulo 1\b" core)))
                     (vec (remove #{"Introducción"} named))
                     named)
             chapters (reduce (fn [a s]
-                               (let [c (parse-int (first (str/split (str s) #"\.")))]
+                               (let [c (parse-int (first (clojure.string/split (str s) #"\.")))]
                                  (if (contains? (set a) c) a (conj a c))))
                              chapters sections)
             note (note-from core)]
@@ -112,7 +112,7 @@
           (concat
            (map-indexed (fn [i ch]
                           {:kind "book" :source default-source :chapter ch
-                           :sections (vec (filter #(= ch (parse-int (first (str/split (str %) #"\.")))) sections))
+                           :sections (vec (filter #(= ch (parse-int (first (clojure.string/split (str %) #"\.")))) sections))
                            :note (when (zero? i) note)})
                         chapters)
            (map (fn [p] {:kind "book" :source default-source :sections [p]
@@ -129,7 +129,7 @@
       (when id
         (let [atom (symbol id)
               branch? (= "branch" (str (get front "node_type")))
-              source? (str/starts-with? (str (:path doc)) "desk/atoms/sources/")
+              source? (clojure.string/starts-with? (str (:path doc)) "desk/atoms/sources/")
               cls (cond branch? 'apos.onto/BranchNode
                         source? 'apos.onto/SourceAtom
                         :else 'apos.onto/KnowledgeAtom)]
@@ -218,8 +218,8 @@
 
 (defn- section-key [s]
   (if (numeric-section? s)
-    [1 (vec (map #(parse-int %) (str/split (str s) #"\.")))]
-    [0 [(str/lower-case (str s))]]))
+    [1 (vec (map #(parse-int %) (clojure.string/split (str s) #"\.")))]
+    [0 [(clojure.string/lower-case (str s))]]))
 
 (defn- sort-sections [ss]
   (vec (sort-by section-key (distinct (map str ss)))))
@@ -239,12 +239,12 @@
 (defn- entry-text [e]
   (let [numeric (vec (filter numeric-section? (:sections e)))
         named (remove numeric-section? (:sections e))
-        head (cond (:chapter e) (str "cap. " (:chapter e) (when (seq numeric) (str " §" (str/join ", " numeric))))
-                   (seq numeric) (str "§" (str/join ", " numeric))
+        head (cond (:chapter e) (str "cap. " (:chapter e) (when (seq numeric) (str " §" (clojure.string/join ", " numeric))))
+                   (seq numeric) (str "§" (clojure.string/join ", " numeric))
                    :else nil)
         parts (vec (concat (when head [head])
-                           (map #(if (contains? named-labels %) (str/lower-case %) %) named)))
-        text (str/join ", " parts)
+                           (map #(if (contains? named-labels %) (clojure.string/lower-case %) %) named)))
+        text (clojure.string/join ", " parts)
         text (if (:note e) (if (seq text) (str text " (" (:note e) ")") (:note e)) text)]
     text))
 
@@ -266,12 +266,12 @@
                          (let [group (take-while #(and (= "book" (:kind %))
                                                        (= (:source %) (:source e)))
                                                  es)
-                               inner (str/join "; " (remove str/blank? (map entry-text group)))
+                               inner (clojure.string/join "; " (remove clojure.string/blank? (map entry-text group)))
                                label (if (= default-source (:source e)) "Arnon et al. (2014)" (or (:source e) "fuente no identificada"))]
                            (recur (drop (count group) es)
                                   (conj acc (if (seq inner) (str label ", " inner) label))))))))]
-      (let [text (str/join "; " pieces)]
-        (if (str/ends-with? text ".") text (str text "."))))))
+      (let [text (clojure.string/join "; " pieces)]
+        (if (clojure.string/ends-with? text ".") text (str text "."))))))
 
 (defn- descendants [props id]
   (let [kids (reduce (fn [m p]
@@ -310,35 +310,35 @@
                      (= (first cs) (inc (last cur))) (recur (next cs) acc (conj cur (first cs)))
                      :else (recur (next cs) (conj acc cur) [(first cs)])))
         runs (remove nil? runs)]
-    (let [joined (str/join ", " (map #(if (= 1 (count %)) (str (first %)) (str (first %) "–" (last %))) runs))]
+    (let [joined (clojure.string/join ", " (map #(if (= 1 (count %)) (str (first %)) (str (first %) "–" (last %))) runs))]
       (if (empty? runs) "" (str "cap. " joined)))))
 
 (defn- compact-sections [sections]
   (let [numeric (sort-sections (filter numeric-section? sections))
         named (remove numeric-section? sections)
-        groups (group-by #(first (str/split % #"\.")) numeric)
+        groups (group-by #(first (clojure.string/split % #"\.")) numeric)
         group-texts (if (> (count groups) 4)
                       [(str (count numeric) " secciones")]
                       (map (fn [[_ g]]
                              (let [g (vec g)]
-                               (if (> (count g) 3) (str (first g) "–" (last g)) (str/join ", " g))))
+                               (if (> (count g) 3) (str (first g) "–" (last g)) (clojure.string/join ", " g))))
                            groups))
-        parts (vec (concat (when (seq numeric) [(str "§" (str/join ", " group-texts))]) named))]
-    (str/join ", " parts)))
+        parts (vec (concat (when (seq numeric) [(str "§" (clojure.string/join ", " group-texts))]) named))]
+    (clojure.string/join ", " parts)))
 
 (defn- render-coverage [cov]
   (let [atoms (str (:n_atoms cov) " átomo" (when (not= 1 (:n_atoms cov)) "s"))
         extras (concat (when (pos? (:n_expert cov)) [(str (:n_expert cov) " de conversación con experto")])
                        (when (pos? (:n_unanchored cov)) [(str (:n_unanchored cov) " sin anclaje en la fuente")]))
-        tail (str atoms (when (seq extras) (str " (" (str/join ", " extras) ")")))]
+        tail (str atoms (when (seq extras) (str " (" (clojure.string/join ", " extras) ")")))]
     (if (and (empty? (:sources cov)) (empty? (:chapters cov)) (empty? (:sections cov)))
       (if (pos? (:n_atoms cov)) (str "Agrupa " tail ".") "Rama sin átomos todavía.")
-      (let [where (remove str/blank? [(compact-chapters (:chapters cov))
+      (let [where (remove clojure.string/blank? [(compact-chapters (:chapters cov))
                                       (compact-sections (:sections cov))])
             label (if (seq (:sources cov))
-                    (str/join ", " (map #(if (= default-source %) "Arnon et al. (2014)" %) (:sources cov)))
+                    (clojure.string/join ", " (map #(if (= default-source %) "Arnon et al. (2014)" %) (:sources cov)))
                     "la fuente")]
-        (str "Cubre " label " " (str/join ", " where) "; " tail ".")))))
+        (str "Cubre " label " " (clojure.string/join ", " where) "; " tail ".")))))
 
 ;; ---------------------------------------------------------------------------
 ;; Document renderers (equivalent of kbs/apos/*.md minus the sldb block)
@@ -375,7 +375,7 @@
          (when parent (str "parent: " parent "\n"))
          (prov-yaml entries)
          "---\n\n# " title "\n\n## Respuesta\n\n"
-         (str/trim (str (one-in idx id "apos.onto/answer"))) "\n\n## Procedencia\n\n"
+         (clojure.string/trim (str (one-in idx id "apos.onto/answer"))) "\n\n## Procedencia\n\n"
          (render-provenance entries) "\n")))
 
 (defn render-branch [ask id]
@@ -399,14 +399,14 @@
          "  n_expert: " (:n_expert cov) "\n"
          "  n_unanchored: " (:n_unanchored cov) "\n"
          "---\n\n# " title "\n\n## Descripción\n\n"
-         (str/trim (str (one-in idx id "apos.onto/description"))) "\n\n## Procedencia\n\n"
+         (clojure.string/trim (str (one-in idx id "apos.onto/description"))) "\n\n## Procedencia\n\n"
          (render-coverage cov) "\n")))
 
 (defn render-relation [ask child parent]
   (let [idx (index-props ((:propositions ask)))]
     (str "---\n"
-         "source_id: " (last (str/split (class-of idx child) #"/")) ":" child "\n"
-         "target_id: " (last (str/split (class-of idx parent) #"/")) ":" parent "\n"
+         "source_id: " (last (clojure.string/split (class-of idx child) #"/")) ":" child "\n"
+         "target_id: " (last (clojure.string/split (class-of idx parent) #"/")) ":" parent "\n"
        "relation_type: child_of\ncondition: ''\nattributes: {}\n"
        "---\n\n# " child " child_of " parent "\n\n## Notes\n")))
 
@@ -416,7 +416,7 @@
 ;; --- Tag namespaces: parsed from desk/atoms/tag-namespaces.yaml at recipe time
 
 (defn parse-tag-namespaces [text]
-  (loop [lines (seq (str/split-lines (str text))) cur nil key nil acc {}]
+  (loop [lines (seq (clojure.string/split-lines (str text))) cur nil key nil acc {}]
     (if-not lines
       acc
       (let [line (first lines)
@@ -427,7 +427,7 @@
           ns-m (recur (next lines) (second ns-m) nil (assoc acc (second ns-m) {}))
           (and cur key-m) (recur (next lines) cur (second key-m)
                                  (assoc-in acc [cur (second key-m)]
-                                           (if (str/blank? (nth key-m 2)) [] (nth key-m 2))))
+                                           (if (clojure.string/blank? (nth key-m 2)) [] (nth key-m 2))))
           (and cur item-m) (recur (next lines) cur key
                                   (update-in acc [cur key] conj (second item-m)))
           :else (recur (next lines) cur key acc))))))
@@ -505,11 +505,11 @@
 ;; --- Agent and projection (static shapes; content from the apos pack) ---
 
 (defn- demote-headings [text]
-  (str/replace (str text) #"(?m)^#{1,6}\s+(.+?)\s*$" "**$1**"))
+  (clojure.string/replace (str text) #"(?m)^#{1,6}\s+(.+?)\s*$" "**$1**"))
 
 (defn render-agent [ask]
-  (let [persona (demote-headings (str/trim (str ((:text ask) (at "apps/kb_agent/packs/apos/persona.md")))))
-        policy (demote-headings (str/trim (str ((:text ask) (at "apps/kb_agent/packs/apos/prompt_policy.md")))))]
+  (let [persona (demote-headings (clojure.string/trim (str ((:text ask) (at "apps/kb_agent/packs/apos/persona.md")))))
+        policy (demote-headings (clojure.string/trim (str ((:text ask) (at "apps/kb_agent/packs/apos/prompt_policy.md")))))]
     (str "---\n"
          "id: agent-tutor-apos\ntitle: Tutor APOS\nrole: tutor\nprojection: tutor\n"
          "static:\n- tag: type.knowledge.atom\n  title: Conocimiento APOS\n  render: cited\n"
@@ -543,11 +543,11 @@
 ;; read class (kimun 97334dc0). The output path mirrors the desk path, so a new atom
 ;; appears in `declare generate` and `--check` without touching this file.
 (defn- atom-stem [member]
-  (str/replace (last (str/split member #"/")) #"\.md$" ""))
+  (clojure.string/replace (last (clojure.string/split member #"/")) #"\.md$" ""))
 (defn- knowledge-path [member]
-  (str/replace member #"^desk/atoms/apos/" "kbs/apos-kimun/knowledge/"))
+  (clojure.string/replace member #"^desk/atoms/apos/" "kbs/apos-kimun/knowledge/"))
 (defn- source-path [member]
-  (str/replace member #"^desk/atoms/sources/" "kbs/apos-kimun/sources/"))
+  (clojure.string/replace member #"^desk/atoms/sources/" "kbs/apos-kimun/sources/"))
 (defn- knowledge-by-member [ask] (render-knowledge ask (atom-stem (:member ask))))
 (generated (files "desk/atoms/apos/**/*.md") knowledge-path knowledge-by-member)
 (generated (files "desk/atoms/sources/**/*.md") source-path knowledge-by-member)
