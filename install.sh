@@ -31,6 +31,14 @@ verify() {
   .venv/bin/tutor kb validate --kb kbs/apos
   say "Probando una pregunta (modelo de prueba, sin internet ni claves)"
   .venv/bin/tutor ask --kb kbs/apos --model test "¿Qué diferencia una acción de un proceso?" | head -n 12
+  say "Validando las specs de arquitectura (docs/diagrams/specs)"
+  if command -v spec2viz >/dev/null; then
+    # shellcheck disable=SC2086
+    spec2viz diagram validate docs/diagrams/specs/*.yml
+  else
+    echo "AVISO: spec2viz no está instalado; se salta la validación de docs/diagrams/specs/*.yml." >&2
+    echo "       Instálalo para comprobar las specs (en tests/tutor también se salta si falta)." >&2
+  fi
 }
 
 if [ "$check_only" = 1 ]; then
