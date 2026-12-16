@@ -87,7 +87,7 @@ body[data-view="chat"] .body code,body[data-view="chat"] .body pre,body[data-vie
 body[data-view="chat"] .modal-backdrop{background:rgba(26,26,26,.45);backdrop-filter:blur(3px)}
 body[data-view="chat"] .messages,body[data-view="chat"] .sidebody{scrollbar-color:var(--ui-border2) transparent}
 body[data-view="chat"] .messages::-webkit-scrollbar-thumb,body[data-view="chat"] .sidebody::-webkit-scrollbar-thumb{background:var(--ui-border2)}
-@media(max-width:650px){body[data-view="chat"] .messages{padding:16px}body[data-view="chat"] .composer{padding:12px}}
+@media(max-width:650px){body[data-view="chat"] .messages{padding:16px}body[data-view="chat"] .composer{padding:12px}body[data-view="chat"] .topbar{padding:14px}body[data-view="chat"] .topline{align-items:center}body[data-view="chat"] .topline-main{min-width:0}body[data-view="chat"] .topbar .sub{display:none}body[data-view="chat"] .top-actions{display:flex;gap:8px;flex:none;white-space:nowrap}body[data-view="chat"] .top-actions a{font-family:var(--ui-font);font-size:12.5px;font-weight:600;white-space:nowrap}body[data-view="chat"] .top-actions .linkish{font-family:var(--ui-font)}}
 /* Walkthrough chrome stays in the shell, even when its target is in a tab. */
 .guide-layer{position:fixed;inset:0;z-index:10000;pointer-events:none;font:14px/1.6 var(--ui-font);color:var(--ui-ink)}
 .guide-ring{position:fixed;border:2px solid var(--ui-accent);border-radius:2px;box-shadow:0 0 0 9999px rgba(26,26,26,.4);pointer-events:none}
