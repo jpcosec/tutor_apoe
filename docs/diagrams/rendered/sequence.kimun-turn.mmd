@@ -1,0 +1,19 @@
+%% spec2viz: generated from docs/diagrams/specs/sequence.kimun-turn.yml; do not edit, run `spec2viz diagram validate docs/diagrams/specs/sequence.kimun-turn.yml` and re-render
+sequenceDiagram
+    actor Host
+    participant AgentMachine
+    participant Decide
+    participant AposExplore
+    participant KimunSearch
+    participant KnowledgeRead
+    participant GoalVerify
+    participant ExplainCompose
+    Host->>AgentMachine: turno: goal con la pregunta (persona/política de citas del pack inyectadas en el goal)
+    AgentMachine->>Decide: decide el próximo paso (estado legos.onto/received)
+    AgentMachine->>AposExplore: execute {query, k=8} (kimun/eval/tasks.edn: primero explorar)
+    AposExplore->>KimunSearch: search-terms query {:class apos.onto/KnowledgeAtom}
+    KimunSearch->>AposExplore: hits rankeados {id, title, score, tags} (solo átomos)
+    AgentMachine->>KnowledgeRead: lee los hits elegidos (knowledge-read#59; quedan leídos este turno)
+    AgentMachine->>GoalVerify: verifica criterios (cited_and_read#59; sin cobertura → abstención)
+    AgentMachine->>ExplainCompose: compone answer citando [atom-…] leídos (o «No alcanza» sin citas, h07/h08)
+    ExplainCompose->>Host: {answer, cited} (eval: bb eval, 28 tareas en kimun/eval/tasks.edn)

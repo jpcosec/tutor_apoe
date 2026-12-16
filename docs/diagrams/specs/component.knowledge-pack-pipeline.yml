@@ -1,56 +1,88 @@
 id: component.knowledge-pack-pipeline
-title: Knowledge Pack Build Pipeline
+title: Pipeline de construcción de la KB (desk/atoms → sldb, e ingesta PDF)
 type: component
-version: "0.1"
+version: "0.2"
 data:
   nodes:
     Sources:
-      label: Source documents (PDF, notes)
+      label: "Fuentes PDF/texto (pypdf; .md/.txt siempre)"
       kind: boundary
-    StructuredDocs:
-      label: Structured Markdown atoms (desk/atoms)
+    Ingest:
+      label: "Ingesta sin LLM (ingest.py ingest_file/chunk_text → SourceDoc/SourceChunk)"
       kind: core
-    SLDB:
-      label: SLDB store (.sldb)
+    Outline:
+      label: "Esquema de la fuente (outline.py → SourceOutline ingest/toc-*.md)"
+      kind: core
+    AtomsSource:
+      label: "Átomos fuente Markdown (desk/atoms; se gobiernan con deskops)"
+      kind: boundary
+    KbBuilder:
+      label: "Constructor tutor.kb_build (tutor kb build: lee, planifica, escribe, valida, indexa)"
+      kind: core
+    SldbStore:
+      label: "Store sldb de la KB Python (kbs/apos/.sldb)"
       kind: database
-    Exporter:
-      label: Pack exporter (adapter)
+    Anchor:
+      label: "Anclaje (anchor.py: embedding Hash/fastembed + Jev; caché .cache/anchors.json)"
       kind: core
-    AtomsInventory:
-      label: atoms.json inventory
+    Preserved:
+      label: "Carpetas conservadas (agent/ sembrada una vez; ingest/ y proposed/)"
       kind: boundary
-    PackConfig:
-      label: pack config + rules + prompt policy
-      kind: boundary
+    KimunDocs:
+      label: "Proyecto kimun apos/docs (kimun/packages/apos) — generación paralela"
+      kind: core
+    KimunKB:
+      label: "KB kimun generada (kbs/apos-kimun)"
+      kind: database
     Runtime:
-      label: KB Agent Runtime
+      label: "Consumidores (tutor web / tutor-mcp abren la KB con world.open_kb)"
       kind: boundary
   edges:
     - from: Sources
-      to: StructuredDocs
-      relation: distilled_into
-      label: extract atoms
-    - from: StructuredDocs
-      to: SLDB
-      relation: tracked_by
-      label: parse/validate/index
-    - from: SLDB
-      to: Exporter
-      relation: read_by
-      label: find + docs show
-    - from: Exporter
-      to: AtomsInventory
+      to: Ingest
+      relation: feeds
+      label: read_pdf_pages / lectura de texto
+    - from: Ingest
+      to: SldbStore
+      relation: writes
+      label: "KbWriter.write_many SourceDoc+SourceChunk (fuera del índice y de la proyección)"
+    - from: SldbStore
+      to: Outline
+      relation: reads
+      label: "ensure_outline sobre cada SourceDoc (enrich de kb_build)"
+    - from: Outline
+      to: Anchor
+      relation: bounds
+      label: "tramo por capítulo/sección para candidatas"
+    - from: AtomsSource
+      to: KbBuilder
+      relation: feeds
+      label: "read_atoms/parse_atom desde desk/atoms"
+    - from: KbBuilder
+      to: SldbStore
       relation: produces
-      label: export inventory
-    - from: PackConfig
-      to: AtomsInventory
-      relation: accompanies
-      label: pack bundle
-    - from: AtomsInventory
+      label: "write_kb vía sldb.api (init_store/add_model/create_document)"
+    - from: KbBuilder
+      to: Anchor
+      relation: enriches
+      label: "enrich(anchor=True) tras escribir"
+    - from: Anchor
+      to: SldbStore
+      relation: writes
+      label: "procedencia anclada (páginas, excerpt, chunk_ids) o unanchored"
+    - from: KbBuilder
+      to: Preserved
+      relation: preserves
+      label: "conserva y re-registra agent/, ingest/, proposed/"
+    - from: SldbStore
       to: Runtime
       relation: consumed_by
-      label: load pack
-    - from: PackConfig
-      to: Runtime
-      relation: consumed_by
-      label: load config
+      label: "open_kb / KnowledgeBase.open (embedder hash por defecto)"
+    - from: AtomsSource
+      to: KimunDocs
+      relation: feeds
+      label: "lee desk/atoms/**/*.md sin tocar la fuente (bb generate)"
+    - from: KimunDocs
+      to: KimunKB
+      relation: produces
+      label: "declare generate → kbs/apos-kimun (equivalente a kbs/apos)"

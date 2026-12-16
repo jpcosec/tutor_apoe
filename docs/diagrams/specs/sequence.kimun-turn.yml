@@ -1,0 +1,59 @@
+id: sequence.kimun-turn
+title: Turno de agent.tutor-apos sobre legos (explorar, leer, citar)
+type: sequence
+version: "0.1"
+data:
+  participants:
+    - id: Host
+      kind: actor
+    - id: AgentMachine
+      kind: component
+    - id: Decide
+      kind: component
+    - id: AposExplore
+      kind: component
+    - id: KimunSearch
+      kind: boundary
+    - id: KnowledgeRead
+      kind: component
+    - id: GoalVerify
+      kind: component
+    - id: ExplainCompose
+      kind: component
+  messages:
+    - from: Host
+      to: AgentMachine
+      message: "turno: goal con la pregunta (persona/política de citas del pack inyectadas en el goal)"
+      kind: sync
+    - from: AgentMachine
+      to: Decide
+      message: "decide el próximo paso (estado legos.onto/received)"
+      kind: sync
+    - from: AgentMachine
+      to: AposExplore
+      message: "execute {query, k=8} (kimun/eval/tasks.edn: primero explorar)"
+      kind: sync
+    - from: AposExplore
+      to: KimunSearch
+      message: "search-terms query {:class apos.onto/KnowledgeAtom}"
+      kind: sync
+    - from: KimunSearch
+      to: AposExplore
+      message: "hits rankeados {id, title, score, tags} (solo átomos)"
+      kind: reply
+    - from: AgentMachine
+      to: KnowledgeRead
+      message: "lee los hits elegidos (knowledge-read; quedan leídos este turno)"
+      kind: sync
+    - from: AgentMachine
+      to: GoalVerify
+      message: "verifica criterios (cited_and_read; sin cobertura → abstención)"
+      kind: sync
+    - from: AgentMachine
+      to: ExplainCompose
+      message: "compone answer citando [atom-…] leídos (o «No alcanza» sin citas, h07/h08)"
+      kind: sync
+    - from: ExplainCompose
+      to: Host
+      message: "{answer, cited} (eval: bb eval, 28 tareas en kimun/eval/tasks.edn)"
+      kind: reply
