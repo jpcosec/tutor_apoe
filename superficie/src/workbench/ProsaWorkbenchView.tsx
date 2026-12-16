@@ -22,16 +22,16 @@ import { AvisoGuardado } from "./AvisoGuardado";
 import { WikiIndex } from "./WikiIndex";
 import { Ficha, ValorEditable, rotulo, tieneEstructura, valorDe, type CampoEsquema } from "./Ficha";
 import { useDocumentEditor } from "../react/useDocumentEditor";
+import { Button } from "@astryxdesign/core/Button";
+import { Heading } from "@astryxdesign/core/Text";
 import {
-  Button,
-  Heading,
   Layout,
   LayoutContent,
   LayoutHeader,
   LayoutPanel,
-  Table,
-  useMediaQuery,
-} from "@astryxdesign/core";
+} from "@astryxdesign/core/Layout";
+import { Table } from "@astryxdesign/core/Table";
+import { useMediaQuery } from "@astryxdesign/core/hooks";
 import { NotationSvgCanvas } from "./NotationSvgCanvas";
 import { TopologyMindmap } from "./TopologyMindmap";
 

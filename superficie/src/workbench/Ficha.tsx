@@ -6,7 +6,10 @@
  * manda a `POST /save`; el contrato del modelo lo valida SLDB y su rechazo se muestra tal cual.
  */
 import React, { useEffect, useState } from "react";
-import { Button, Selector, Switch, TextInput } from "@astryxdesign/core";
+import { Button } from "@astryxdesign/core/Button";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Switch } from "@astryxdesign/core/Switch";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import type { FieldSegment } from "../core/contract";
 import type { FrontmatterRow } from "../core/layout";
 import { rootOf } from "../core/paths";

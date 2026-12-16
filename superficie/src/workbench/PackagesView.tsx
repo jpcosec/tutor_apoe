@@ -15,45 +15,32 @@
  */
 import React, { useEffect, useMemo, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Heading, Text } from "@astryxdesign/core/Text";
 import {
-  Badge,
-  Banner,
-  Button,
-  Card,
-  EmptyState,
-  Heading,
+  HStack,
   Layout,
   LayoutContent,
   LayoutHeader,
-  SegmentedControl,
-  SegmentedControlItem,
-  Table,
-  Text,
-  TextInput,
-  VStack,
-  HStack,
   StackItem,
-} from "@astryxdesign/core";
+  VStack,
+} from "@astryxdesign/core/Layout";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Table } from "@astryxdesign/core/Table";
 import type { TableColumn } from "@astryxdesign/core/Table";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import {
+  etapaDe,
+  leerPaquetes,
+  type EtapaId,
+  type PaqueteDetalle,
+} from "../core/packages";
 
-interface PaqueteListado {
-  id: string;
-  title: string;
-}
-
-interface PaqueteDetalle {
-  [clave: string]: unknown;
-  id: string;
-  title: string;
-  source?: string;
-  chunks?: unknown[];
-  outline?: { atoms?: unknown[] } | null;
-  graph?: { nodes?: unknown[] } | null;
-  revision?: number;
-  activated?: string | null;
-}
-
-type EtapaId = "incorporada" | "comprendida" | "conectada" | "activa";
+export { etapaDe };
 
 const ETAPAS: { id: EtapaId; titulo: string; ayuda: string; variante: "neutral" | "success" }[] = [
   { id: "incorporada", titulo: "Incorporada", ayuda: "La fuente está, falta el resumen.", variante: "neutral" },
@@ -62,37 +49,9 @@ const ETAPAS: { id: EtapaId; titulo: string; ayuda: string; variante: "neutral" 
   { id: "activa", titulo: "Activa", ayuda: "El tutor ya conversa con esta base.", variante: "success" },
 ];
 
-/** La etapa de un paquete se lee de su detalle: cada paso deja su pieza en el documento. */
-export function etapaDe(p: PaqueteDetalle): EtapaId {
-  if (p.activated) return "activa";
-  if (p.graph) return "conectada";
-  if (p.outline) return "comprendida";
-  return "incorporada";
-}
-
 const tituloEtapa = (id: EtapaId) => ETAPAS.find((e) => e.id === id)?.titulo ?? id;
 const varianteEtapa = (id: EtapaId) =>
   ETAPAS.find((e) => e.id === id)?.variante ?? ("neutral" as const);
-
-async function leerJson(url: string): Promise<unknown> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(url);
-  return res.json();
-}
-
-/** Lee la biblioteca completa: el listado y el detalle de cada paquete (para su etapa). */
-export async function leerPaquetes(): Promise<PaqueteDetalle[]> {
-  const listado = (await leerJson("/api/packages")) as PaqueteListado[];
-  return Promise.all(
-    listado.map(async (p) => {
-      try {
-        return (await leerJson(`/api/packages/${p.id}`)) as PaqueteDetalle;
-      } catch {
-        return { id: p.id, title: p.title };
-      }
-    }),
-  );
-}
 
 const styles = stylex.create({
   tablero: {

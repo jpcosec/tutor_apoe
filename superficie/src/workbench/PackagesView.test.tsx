@@ -1,4 +1,4 @@
-import { Theme } from "@astryxdesign/core";
+import { Theme } from "@astryxdesign/core/theme";
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TEMA_PAPEL } from "../app/tema-papel";

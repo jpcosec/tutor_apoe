@@ -13,7 +13,7 @@
  * #73726E 4,6:1 en claro y #B8B6AD 8,5:1 en oscuro; el terciario #75736C llega a 4,5:1.
  */
 import { defineTheme } from "@astryxdesign/core/theme";
-import { neutralTheme } from "@astryxdesign/theme-neutral";
+import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 
 /** Un par [claro, oscuro] para un token: Astryx lo emite como `light-dark()` en CSS. */
 const par = (claro: string, oscuro: string): [string, string] => [claro, oscuro];

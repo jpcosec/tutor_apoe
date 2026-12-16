@@ -4,7 +4,7 @@
  * `Banner` de Astryx; el contenedor conserva el `role="alert"` y el `data-testid` de siempre.
  */
 import React from "react";
-import { Banner } from "@astryxdesign/core";
+import { Banner } from "@astryxdesign/core/Banner";
 
 export const AvisoGuardado: React.FC<{
   titulo: string;

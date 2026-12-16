@@ -6,7 +6,8 @@
  * Los grupos y rótulos los arma `core/wiki-index`.
  */
 import React from "react";
-import { Badge, SideNav, SideNavItem, SideNavSection } from "@astryxdesign/core";
+import { Badge } from "@astryxdesign/core/Badge";
+import { SideNav, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
 import type { WikiGroup } from "../core/wiki-index";
 
 const Pages: React.FC<{ group: WikiGroup; activeDoc: string | null; onSelectDoc: (id: string) => void }> = ({
