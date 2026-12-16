@@ -15,7 +15,8 @@
   --wb-ink: #1A1A1A;
   --wb-ink-body: #2C2C2A;
   --wb-ink-muted: #73726E;
-  --wb-ink-tertiary: #9C9A94;
+  /* #75736C (antes #9C9A94): el terciario anterior no llegaba a AA (2,7:1); este sí (4,5:1). */
+  --wb-ink-tertiary: #75736C;
   --wb-radius: 2px;
 
   --wb-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -36,9 +37,52 @@
   --radius-md: 2px;
 }
 
+/* Modo oscuro del papel: la misma tinta cálida invertida. Lo activa `data-theme` en <html>
+ * (el tema Astryx lo fija al montar; el selector de tema de la wiki, también) y, sin ese
+ * atributo, la preferencia del sistema. Contraste: tinta 15,5:1, secundario 8,5:1, terciario 5,2:1. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --wb-paper: #1C1B18;
+  --wb-stone: #25241F;
+  --wb-stone-hover: #33322D;
+  --wb-tint: #33322D;
+  --wb-card: #2A2925;
+  --wb-hairline: #33322D;
+  --wb-border: #45433C;
+  --wb-ink: #F4F3EF;
+  --wb-ink-body: #E3E1D9;
+  --wb-ink-muted: #B8B6AD;
+  --wb-ink-tertiary: #9A988F;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --wb-paper: #1C1B18;
+    --wb-stone: #25241F;
+    --wb-stone-hover: #33322D;
+    --wb-tint: #33322D;
+    --wb-card: #2A2925;
+    --wb-hairline: #33322D;
+    --wb-border: #45433C;
+    --wb-ink: #F4F3EF;
+    --wb-ink-body: #E3E1D9;
+    --wb-ink-muted: #B8B6AD;
+    --wb-ink-tertiary: #9A988F;
+  }
+}
+
 ::selection {
   background-color: #E6E4DD;
   color: #1A1A1A;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *:before, *:after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 ::-webkit-scrollbar {
@@ -830,3 +874,25 @@
 .wb-wiki-nombre { font-family: var(--wb-font-sans); font-size: 14px; font-weight: 600; color: var(--wb-ink); white-space: nowrap; }
 .wb-wiki-pagina { font-family: var(--wb-font-sans); font-size: 13px; color: var(--wb-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wb-topbar--wiki .wb-lens-link { font-family: var(--wb-font-sans); }
+
+/* Ajustes del modo oscuro para las piezas que traían un color claro fijo */
+:root[data-theme="dark"] ::selection { background-color: #45433C; color: #F4F3EF; }
+:root[data-theme="dark"] ::-webkit-scrollbar-thumb { background: #605E56; }
+:root[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #B8B6AD; }
+:root[data-theme="dark"] .wb-btn-primary:hover:not(:disabled),
+:root[data-theme="dark"] .wb-btn--primary:hover:not(:disabled),
+:root[data-theme="dark"] .wb-accion--principal:hover:not(:disabled) { background-color: #FFFFFF; }
+:root[data-theme="dark"] .wb-pm-anchored-span { background-color: rgba(51, 50, 45, 0.8); border-bottom-color: #F4F3EF; }
+:root[data-theme="dark"] .wb-aviso { background: #38211D; border-color: #C4645A; }
+:root[data-theme="dark"] .wb-aviso__titulo { color: #F0A79E; }
+:root[data-theme="dark"] .wb-paper-grid { background-image: linear-gradient(to right, rgba(69, 67, 60, 0.55) 1px, transparent 1px), linear-gradient(to bottom, rgba(69, 67, 60, 0.55) 1px, transparent 1px); }
+:root[data-theme="dark"] .wb-palette-backdrop { background-color: rgba(0, 0, 0, 0.55); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) ::selection { background-color: #45433C; color: #F4F3EF; }
+  :root:not([data-theme="light"]) .wb-btn-primary:hover:not(:disabled),
+  :root:not([data-theme="light"]) .wb-btn--primary:hover:not(:disabled),
+  :root:not([data-theme="light"]) .wb-accion--principal:hover:not(:disabled) { background-color: #FFFFFF; }
+  :root:not([data-theme="light"]) .wb-pm-anchored-span { background-color: rgba(51, 50, 45, 0.8); border-bottom-color: #F4F3EF; }
+  :root:not([data-theme="light"]) .wb-aviso { background: #38211D; border-color: #C4645A; }
+  :root:not([data-theme="light"]) .wb-aviso__titulo { color: #F0A79E; }
+}

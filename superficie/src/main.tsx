@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { createHttpClient } from "./core/client";
 import { SldbProvider } from "./react/context";
 import { WorkbenchShell } from "./app/WorkbenchShell";
+import "@astryxdesign/core/reset.css";
+import "@astryxdesign/core/astryx.css";
 import "./styles/paper-tokens.css";
 
 // La superficie legacy (y su app.css) se carga como chunk aparte, solo en `#/legacy`:
