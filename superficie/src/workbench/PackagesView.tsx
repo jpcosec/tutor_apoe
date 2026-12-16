@@ -96,23 +96,23 @@ const COLUMNAS: TableColumn<Fila>[] = [
   {
     key: "etapa",
     header: "Etapa",
-    width: pixel(115),
+    width: pixel(140),
     renderCell: (f) => <Badge label={tituloEtapa(f.etapa)} variant={varianteEtapa(f.etapa)} />,
   },
-  { key: "chunks", header: "Fragmentos", width: pixel(100), renderCell: (f) => String(f.chunks?.length ?? 0) },
+  { key: "chunks", header: "Fragmentos", width: pixel(120), renderCell: (f) => String(f.chunks?.length ?? 0) },
   {
     key: "atoms",
     header: "Átomos",
-    width: pixel(85),
+    width: pixel(95),
     renderCell: (f) => String(f.outline?.atoms?.length ?? 0),
   },
   {
     key: "nodes",
     header: "Conceptos",
-    width: pixel(100),
+    width: pixel(115),
     renderCell: (f) => String(f.graph?.nodes?.length ?? 0),
   },
-  { key: "revision", header: "Revisión", width: pixel(85), renderCell: (f) => String(f.revision ?? 0) },
+  { key: "revision", header: "Revisión", width: pixel(105), renderCell: (f) => String(f.revision ?? 0) },
 ];
 
 export const PackagesView: React.FC = () => {
