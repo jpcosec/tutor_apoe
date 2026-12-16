@@ -5,7 +5,7 @@ relation_type: task_hands_to_closeout
 condition: nonempty(validation)
 attributes:
   sets:
-    status: ready_for_testing
+    status: ready_for_closeout
   terminal: false
 ---
 
