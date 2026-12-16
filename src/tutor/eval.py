@@ -491,50 +491,67 @@ def _mean(values: Iterable[float | None]) -> float | None:
 def summarize(records: list[dict[str, Any]], k: int) -> dict[str, Any]:
     """Promedios sobre las preguntas respondidas: retrieval, citas, groundedness y respuesta."""
     ok = [r for r in records if "error" not in r]
-    scored = [r for r in ok if r["retrieval"]["scored"]]
-    claims = sum(r["groundedness"].get("n_claims") or 0 for r in ok if r["groundedness"]["status"] == "ok")
-    supported = sum(r["groundedness"].get("n_supported") or 0 for r in ok if r["groundedness"]["status"] == "ok")
-    statuses = {r["groundedness"]["status"] for r in ok}
-    costs = [r["answer"]["cost_usd"] for r in ok if r["answer"]["cost_usd"] is not None]
     return {
         "n_questions": len(records),
         "n_ok": len(ok),
         "n_errors": len(records) - len(ok),
-        "retrieval": {
-            "n_scored": len(scored),
-            "hit@1": _mean(r["retrieval"]["hit@1"] for r in scored),
-            f"hit@{k}": _mean(r["retrieval"]["hit@k"] for r in scored),
-            "mrr": _mean(r["retrieval"]["rr"] for r in scored),
-            f"tag_hit@{k}": _mean(r["retrieval"]["tag_hit@k"] for r in scored),
-            "max_noul_mean": _mean(r["retrieval"]["max_noul"] for r in ok),
-            "max_noul_min": min((r["retrieval"]["max_noul"] for r in ok if r["retrieval"]["max_noul"] is not None), default=None),
-        },
-        "citations": {
-            "n_cited_mean": _mean(r["citations"]["n_cited"] for r in ok),
-            "valid_rate": _mean(r["citations"]["valid_rate"] for r in ok),
-            "in_mesa_rate": _mean(r["citations"]["in_mesa_rate"] for r in ok),
-            "n_invalid_total": sum(len(r["citations"]["invalid"]) for r in ok),
-            "n_out_of_mesa_total": sum(len(r["citations"]["out_of_mesa"]) for r in ok),
-            "coverage": _mean(r["citations"]["coverage"] for r in ok),
-            "n_without_citations": sum(1 for r in ok if r["citations"]["n_cited"] == 0),
-        },
-        "groundedness": {
-            "status": "ok" if "ok" in statuses else ("skipped" if statuses else "n/a"),
-            "n_claims": claims,
-            "n_supported": supported,
-            "fraction_supported": round(supported / claims, 4) if claims else None,
-            "per_question_mean": _mean(r["groundedness"]["fraction_supported"] for r in ok),
-        },
-        "answer": {
-            "chars_mean": _mean(r["answer"]["chars"] for r in ok),
-            "words_mean": _mean(r["answer"]["words"] for r in ok),
-            "latency_ms_mean": _mean(r["answer"]["latency_ms"] for r in ok),
-            "latency_ms_max": max((r["answer"]["latency_ms"] for r in ok), default=None),
-            "input_tokens_total": sum(r["answer"]["input_tokens"] or 0 for r in ok),
-            "output_tokens_total": sum(r["answer"]["output_tokens"] or 0 for r in ok),
-            "requests_mean": _mean(r["answer"]["requests"] for r in ok),
-            "cost_usd_total": round(sum(costs), 5) if costs else None,
-        },
+        "retrieval": _summarize_retrieval(ok, k),
+        "citations": _summarize_citations(ok),
+        "groundedness": _summarize_groundedness(ok),
+        "answer": _summarize_answer(ok),
+    }
+
+
+def _summarize_retrieval(ok: list[dict[str, Any]], k: int) -> dict[str, Any]:
+    scored = [r for r in ok if r["retrieval"]["scored"]]
+    return {
+        "n_scored": len(scored),
+        "hit@1": _mean(r["retrieval"]["hit@1"] for r in scored),
+        f"hit@{k}": _mean(r["retrieval"]["hit@k"] for r in scored),
+        "mrr": _mean(r["retrieval"]["rr"] for r in scored),
+        f"tag_hit@{k}": _mean(r["retrieval"]["tag_hit@k"] for r in scored),
+        "max_noul_mean": _mean(r["retrieval"]["max_noul"] for r in ok),
+        "max_noul_min": min((r["retrieval"]["max_noul"] for r in ok if r["retrieval"]["max_noul"] is not None), default=None),
+    }
+
+
+def _summarize_citations(ok: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "n_cited_mean": _mean(r["citations"]["n_cited"] for r in ok),
+        "valid_rate": _mean(r["citations"]["valid_rate"] for r in ok),
+        "in_mesa_rate": _mean(r["citations"]["in_mesa_rate"] for r in ok),
+        "n_invalid_total": sum(len(r["citations"]["invalid"]) for r in ok),
+        "n_out_of_mesa_total": sum(len(r["citations"]["out_of_mesa"]) for r in ok),
+        "coverage": _mean(r["citations"]["coverage"] for r in ok),
+        "n_without_citations": sum(1 for r in ok if r["citations"]["n_cited"] == 0),
+    }
+
+
+def _summarize_groundedness(ok: list[dict[str, Any]]) -> dict[str, Any]:
+    graded = [r["groundedness"] for r in ok if r["groundedness"]["status"] == "ok"]
+    claims = sum(g.get("n_claims") or 0 for g in graded)
+    supported = sum(g.get("n_supported") or 0 for g in graded)
+    statuses = {r["groundedness"]["status"] for r in ok}
+    return {
+        "status": "ok" if "ok" in statuses else ("skipped" if statuses else "n/a"),
+        "n_claims": claims,
+        "n_supported": supported,
+        "fraction_supported": round(supported / claims, 4) if claims else None,
+        "per_question_mean": _mean(r["groundedness"]["fraction_supported"] for r in ok),
+    }
+
+
+def _summarize_answer(ok: list[dict[str, Any]]) -> dict[str, Any]:
+    costs = [r["answer"]["cost_usd"] for r in ok if r["answer"]["cost_usd"] is not None]
+    return {
+        "chars_mean": _mean(r["answer"]["chars"] for r in ok),
+        "words_mean": _mean(r["answer"]["words"] for r in ok),
+        "latency_ms_mean": _mean(r["answer"]["latency_ms"] for r in ok),
+        "latency_ms_max": max((r["answer"]["latency_ms"] for r in ok), default=None),
+        "input_tokens_total": sum(r["answer"]["input_tokens"] or 0 for r in ok),
+        "output_tokens_total": sum(r["answer"]["output_tokens"] or 0 for r in ok),
+        "requests_mean": _mean(r["answer"]["requests"] for r in ok),
+        "cost_usd_total": round(sum(costs), 5) if costs else None,
     }
 
 
