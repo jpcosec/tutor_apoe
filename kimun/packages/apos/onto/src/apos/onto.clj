@@ -14,8 +14,6 @@
             [vocab.dcterms :as dcterms]
             [vocab.prov :as prov]))
 
-(relation isa "Binds files matching A to APOS domain class B." {:kind :object})
-
 ;; --- Atom fields (mirrors of kb_models.apos) ---
 (relation five-wh-one-plus "Atom A answers the 5WH1+ question B (literal: what|why|how|how_not|when|where|for_whom)." {:kind :datatype})
 (relation tag "Atom or branch A carries editorial tag B (literal `namespace:value`)." {:kind :datatype})

@@ -8,7 +8,8 @@
    and `tutor.branches` (anchoring fields stay empty: the ingest step owns
    them in the kimun design, see the spike report)."
   {:iri "urn:kimun:pkg:apos:docs:" :how :declared :by "apos"}
-  (:require [vocab.dcterms :as dcterms]
+  (:require [vocab.rdf :as rdf]
+            [vocab.dcterms :as dcterms]
             [apos.onto :as onto]))
 
 ;; ---------------------------------------------------------------------------
@@ -133,7 +134,7 @@
               cls (cond branch? 'apos.onto/BranchNode
                         source? 'apos.onto/SourceAtom
                         :else 'apos.onto/KnowledgeAtom)]
-          (onto/isa atom cls)
+          (rdf/type atom cls)
           (dcterms/identifier atom (str id))
           (dcterms/title atom (str (get front "title")))
           (when-let [q (get front "five_wh_one_plus")]
@@ -150,7 +151,7 @@
                   (doseq [[i entry] (map-indexed vector (parse-provenance-prose prose))]
                     (let [en (symbol (str id "#prov-" i))]
                       (onto/has-provenance atom en)
-                      (onto/isa en 'apos.onto/ProvenanceEntry)
+                      (rdf/type en 'apos.onto/ProvenanceEntry)
                       (onto/prov-kind en (:kind entry))
                       (when (:source entry) (onto/prov-source en (:source entry)))
                       (when (:chapter entry) (onto/prov-chapter en (str (:chapter entry))))
@@ -184,9 +185,9 @@
             apos.onto/child-of {:key "parent_id" :placement :frontmatter}
             apos.onto/description {:key "description" :placement :section :title "Descripción"}}})
 
-(onto/isa (files "desk/atoms/branches/*.md") apos.onto/BranchNode)
-(onto/isa (files "desk/atoms/sources/**/*.md") apos.onto/SourceAtom)
-(onto/isa (files "desk/atoms/apos/**/*.md") apos.onto/KnowledgeAtom)
+(rdf/type (files "desk/atoms/branches/*.md") apos.onto/BranchNode)
+(rdf/type (files "desk/atoms/sources/**/*.md") apos.onto/SourceAtom)
+(rdf/type (files "desk/atoms/apos/**/*.md") apos.onto/KnowledgeAtom)
 
 ;; ---------------------------------------------------------------------------
 ;; Rendering helpers over the ask propositions (ports of the Python renders)
@@ -291,7 +292,7 @@
   (let [desc (descendants props branch-id)
         atoms (vec (filter (fn [d]
                              (contains? #{"apos.onto/KnowledgeAtom" "apos.onto/SourceAtom"}
-                                        (term-of (one-in idx d "apos.onto/isa"))))
+                                        (term-of (one-in idx d "vocab.rdf/type"))))
                            desc))
         entries (mapcat #(prov-entries-of idx %) atoms)
         book (filter #(= "book" (:kind %)) entries)
@@ -344,7 +345,7 @@
 ;; Document renderers (equivalent of kbs/apos/*.md minus the sldb block)
 
 (defn- class-of [idx id]
-  (let [v (one-in idx id "apos.onto/isa")]
+  (let [v (one-in idx id "vocab.rdf/type")]
     (cond (map? v) (:term v) :else (str v))))
 
 (defn- prov-yaml [entries]
@@ -436,7 +437,7 @@
   (fn [doc]
     (doseq [[nsname spec] (parse-tag-namespaces (:text doc))]
       (let [id (symbol (str "category-" nsname))]
-        (onto/isa id 'apos.onto/TagNamespace)
+        (rdf/type id 'apos.onto/TagNamespace)
         (dcterms/identifier id (str "category-" nsname))
         (dcterms/title id nsname)
         (onto/namespace-tag id nsname)
@@ -458,7 +459,7 @@
 
 (doseq [[nsname spec] extra-namespaces]
   (let [id (symbol (str "category-" nsname))]
-    (onto/isa id 'apos.onto/TagNamespace)
+    (rdf/type id 'apos.onto/TagNamespace)
     (dcterms/identifier id (str "category-" nsname))
     (dcterms/title id nsname)
     (onto/namespace-tag id nsname)
