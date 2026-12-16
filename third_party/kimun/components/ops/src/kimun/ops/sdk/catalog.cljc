@@ -167,6 +167,12 @@
     :read-only true
     :doc "G's operational value of a fact (D-G, 2026-12-15): a SHACL-derived index, never asserted. :true when a shape of the context covers (R A B) (targets A, has sh:property with sh:path R) and pySHACL reports no sh:Violation on it; :false with any violation; :unknown when no shape covers it. Answers {:value :results :shapes :context}."
     :example "(operational-value \"prop:0d19…\")"}
+   {:name "search-eval"
+    :signature "(search-eval questions) | (search-eval questions {:k n :class c :depth d})"
+    :category "search"
+    :read-only true
+    :doc "Evaluates search-terms against a question set [{:id :question :expected_atom_ids [...] :expected_tags [...]}]: per question {:id :rank :top :tag-hit?}, aggregate {:n :hit-at-1 :hit-at-k :mrr :tag-hit-at-k}; questions without expected ids are out of coverage and report :max-score. CLI: kimun search --eval FILE.yaml."
+    :example "(search-eval [{:id \"q1\" :question \"qué es una acción\" :expected_atom_ids [\"atom-action\"]}] {:k 5})"}
    {:name "search-terms"
     :signature "(search-terms query) | (search-terms query {:k n :class c})"
     :category "search"

@@ -5,7 +5,9 @@
    `grep` (file text) this searches terms and their propositions, so an agent
    asks `(search-terms \"datalevin compact\")` instead of guessing an exact id
    for `about`. Read-only; takes the same live session `eval` takes."
-  (:require [clojure.string :as str]
+  (:require [babashka.fs :as fs]
+            [clj-yaml.core :as yaml]
+            [clojure.string :as str]
             [kimun.cli.args :as args]
             [kimun.out.interface.out :as out]
             [kimun.ops.interface.stores :as ops-stores]))
@@ -22,10 +24,31 @@
                    {:option :k :value raw}))
     n))
 
+(defn- eval-cmd
+  "`kimun search --eval FILE [--k N] [--class C]`: reads the YAML question set
+   (`questions: [{id, question, expected_atom_ids, expected_tags}]`) and
+   answers the SDK `(search-eval questions opts)`."
+  [file opts cwd]
+  (let [path (if (fs/absolute? file) file (str (fs/path (or cwd ".") file)))
+        _ (when-not (fs/regular-file? path)
+            (args/usage! "search" nil (str "no question file " file) {:option :eval :value file}))
+        data (yaml/parse-string (slurp path) :keywords false)
+        ;; plain maps/vectors: the YAML parser's ordered maps do not survive as an S-expression
+        questions (mapv (fn [q] (into {} (map (fn [[k v]] [(str k) (if (sequential? v) (vec v) v)])) q))
+                        (get data "questions"))
+        k (positive-int (:k opts))
+        klass (when (string? (:class opts)) (let [c (str/trim (:class opts))] (when-not (str/blank? c) c)))
+        o (cond-> {} k (assoc :k k) klass (assoc :class klass))
+        [res] (ops-stores/eval-ro cwd (list 'search-eval questions o))]
+    (out/ok "search eval" {:data (assoc res :file file :options o)})))
+
 (defn dispatch
   "Runs `kimun search QUERY… [--k N] [--class C]`: `sub` is the first query
-   word, `args` the rest; the query is all of them joined by spaces."
+   word, `args` the rest; the query is all of them joined by spaces. With
+   `--eval FILE` it evaluates the search against that question set instead."
   [sub args opts {:keys [cwd]}]
+  (if (string? (:eval opts))
+    (eval-cmd (:eval opts) opts cwd)
   (let [query (str/trim (str/join " " (remove nil? (cons sub args))))]
     (when (str/blank? query)
       (args/usage! "search" sub "`kimun search` needs a QUERY" {:args (vec args)}))
@@ -38,4 +61,4 @@
           [hits] (ops-stores/eval-ro cwd sexpr)]
       (out/ok "search" {:data {:query query
                                 :hits (vec hits)
-                                :options o}}))))
+                                :options o}})))))

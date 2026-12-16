@@ -1545,6 +1545,14 @@
                    (sci/eval-string+ sci-ctx (imported-rel-prelude req-c rels) {:ns (sci/create-ns req-c nil)})))
                (when (seq file-canon-rels)
                  (sci/eval-string+ sci-ctx (canon-rel-prelude file-canon-rels) {:ns eval-ns}))
+               ;; `isa` is a kernel builtin, as in kimun.declare (owner, 2026-12-16): usable
+               ;; undeclared unless the file defines, refers or auto-resolves its own
+               (when (and (not vocab?)
+                          (not (contains? (:local-rels local-scan) "isa"))
+                          (not (contains? referred-rels "isa"))
+                          (not (contains? (:auto-rels scoped) "isa"))
+                          (not (contains? (:ambiguous-rels scoped) "isa")))
+                 (sci/eval-string+ sci-ctx "(defmacro isa [& args] (kimun.session.impl/expand-rel 'kimun.session #{} 'isa &form &env args resolve))" {:ns eval-ns}))
                (doseq [[p-sym target-sym] (:implicit-aliases scoped)]
                  (sci/create-ns target-sym nil)
                  (sci/eval-string+ sci-ctx (str "(clojure.core/alias '" p-sym " '" target-sym ")") {:ns eval-ns}))
