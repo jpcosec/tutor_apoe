@@ -32,32 +32,49 @@ class SurfaceView:
         self.source_title = next((str(d.payload.get("title") or d.name) for d in sources if d.name == self.source_id), self.source_id or "")
         self.chunks: dict[str, dict[str, Any]] = {}
         self.by_page: dict[int, list[str]] = {}
-        for document in sorted(kb.by_model("SourceChunk"), key=lambda d: int(d.payload.get("index") or 0)):
+        self._index_chunks()
+        self.pages = sorted(p for p in self.by_page if p)
+        self.outline_doc = outline_mod.load_outline(kb, self.source_id) if self.source_id else None
+        self.atoms: dict[str, dict[str, Any]] = {}
+        self.atoms_by_chunk: dict[str, list[str]] = {}
+        self._index_atoms()
+
+    def _index_chunks(self) -> None:
+        """Fragmentos de la fuente, en orden: `chunks` por id y `by_page` página → ids."""
+        for document in sorted(self.kb.by_model("SourceChunk"), key=lambda d: int(d.payload.get("index") or 0)):
             if self.source_id and document.payload.get("source") != self.source_id:
                 continue
             page = int(document.payload.get("page") or 0)
             row = {"chunk_id": document.name, "index": int(document.payload.get("index") or 0), "page": page, "text": str(document.payload.get("text") or "")}
             self.chunks[document.name] = row
             self.by_page.setdefault(page, []).append(document.name)
-        self.pages = sorted(p for p in self.by_page if p)
-        self.outline_doc = outline_mod.load_outline(kb, self.source_id) if self.source_id else None
-        self.atoms: dict[str, dict[str, Any]] = {}
-        self.atoms_by_chunk: dict[str, list[str]] = {}
-        for document in kb.by_model(world.KNOWLEDGE_MODEL):
+
+    def _index_atoms(self) -> None:
+        """Átomos con sus anclas en los fragmentos de esta fuente, y el índice inverso fragmento → átomos."""
+        for document in self.kb.by_model(world.KNOWLEDGE_MODEL):
             flat = world.atom_dict(document)
             anchors = []
             for ref in flat["provenance_refs"]:
-                for position, chunk_id in enumerate(ref.get("chunk_ids") or []):
-                    if chunk_id not in self.chunks:
-                        continue
-                    anchors.append({
-                        "chunk_id": chunk_id,
-                        "page": self.chunks[chunk_id]["page"],
-                        "noul": (ref.get("nouls") or [None] * (position + 1))[position] if position < len(ref.get("nouls") or []) else None,
-                        "excerpt": ref.get("excerpt") if position == 0 else None,
-                    })
-                    self.atoms_by_chunk.setdefault(chunk_id, []).append(document.name)
+                for anchor in self._anchors_of(ref):
+                    anchors.append(anchor)
+                    self.atoms_by_chunk.setdefault(anchor["chunk_id"], []).append(document.name)
             self.atoms[document.name] = {**flat, "anchors": anchors, "status": atom_status(flat["provenance_refs"])}
+
+    def _anchors_of(self, ref: dict[str, Any]) -> list[dict[str, Any]]:
+        """Las anclas de una referencia de procedencia: un fragmento conocido por posición, con su
+        noul (si lo trae) y la cita solo en el primero."""
+        nouls = ref.get("nouls") or []
+        anchors = []
+        for position, chunk_id in enumerate(ref.get("chunk_ids") or []):
+            if chunk_id not in self.chunks:
+                continue
+            anchors.append({
+                "chunk_id": chunk_id,
+                "page": self.chunks[chunk_id]["page"],
+                "noul": nouls[position] if position < len(nouls) else None,
+                "excerpt": ref.get("excerpt") if position == 0 else None,
+            })
+        return anchors
 
     # -- consultas ------------------------------------------------------------------------
 
