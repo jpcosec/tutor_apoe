@@ -110,7 +110,7 @@
                        (link! "kimun/machine.clj" (str root "/kimun/machine.clj"))
                        (spit "kimun.lock.edn" (str (pr-str entries) "\n"))
                        (println (str "legos en " root "; kimun.lock.edn generado con " (count entries) " entradas")))}
-  eval {:doc "Corre la eval del agente agent.tutor-apos sobre legos como librería: bb eval --provider deepseek --model deepseek-flash [--tasks kimun/eval/tasks.edn] (requiere bb setup-legos)"
+  eval {:doc "Corre la eval del agente agent.tutor-apos sobre legos como librería: bb eval --provider deepseek --model deepseek-flash --tasks kimun/eval/tasks.edn (requiere bb setup-legos; el default de legos, resources/eval/tasks.edn, no existe en este repo)"
         :task (let [root (or (System/getenv "LEGOS_ROOT")
                              (when (fs/exists? ".legos-root") (str/trim (slurp ".legos-root")))
                              "/mnt/ssd/proyectos/upla/deps/legos")

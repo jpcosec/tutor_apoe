@@ -56,8 +56,7 @@ Dos cosas que conviene saber del espejo local:
 bb generate-check                       # kimun declare generate --check (315/315)
 bb pkg                                  # kimun pkg check (con setup-legos hecho)
 bb kimun search encapsulation --class apos.onto/KnowledgeAtom --k 3
-bb eval --provider deepseek --model deepseek-flash            # eval completa (28 tareas)
-bb eval --provider deepseek --model deepseek-flash --tasks kimun/eval/tasks.edn
+bb eval --provider deepseek --model deepseek-flash --tasks kimun/eval/tasks.edn   # eval completa (28 tareas)
 ```
 
 La eval vive en `kimun/eval/tasks.edn` (portada de
