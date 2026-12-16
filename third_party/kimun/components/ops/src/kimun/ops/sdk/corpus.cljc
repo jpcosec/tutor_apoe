@@ -53,7 +53,10 @@
   (vec (for [p props
              :when (contains? #{"title" "label"} (local-name (:r p)))
              :let [b (:b p)
-                   v (or (:literal b) (when (and (map? b) (contains? b :term)) (:term b)))]
+                   ;; a plain string literal (dcterms/title x "text") is the common case
+                   ;; (tutor_apoe, 2026-12-15); typed/lang literals and terms too
+                   v (cond (string? b) b
+                           (map? b) (or (:literal b) (when (contains? b :term) (:term b))))]
              :when (string? v)]
          (assoc p :_title v))))
 
@@ -143,6 +146,69 @@
                :score (:score h)
                :tags (vec (:ancestors t))}))
           (text-search/corpus-rank docs (str query) {:limit (max 1 k)}))))
+
+(defn- id-matches?
+  "True when hit id `hit` names expected id `e`: equal, or `e` is its last
+   segment after `/` (a context-qualified term)."
+  [hit e]
+  (let [h (str hit) e (str e)]
+    (or (= h e) (str/ends-with? h (str "/" e)))))
+
+(defn- term-tags
+  "Every term or string a proposition about `t` points to, plus its ancestors:
+   what a `topic:*` style expected tag is matched against."
+  [by-term hit]
+  (into (set (:tags hit))
+        (keep (fn [p] (let [b (:b p)]
+                        (cond (string? b) b
+                              (map? b) (or (:term b) (:literal b))))))
+        (get by-term (:id hit))))
+
+(defn search-eval-in-db
+  "Evaluates `search-terms-in-db` against a question set (tutor_apoe, 2026-12-15):
+   `questions` `[{:id :question :expected_atom_ids [...] :expected_tags [...]}]`
+   (string or keyword keys). For each question the ranked hits (depth
+   `:depth`, default 20) give `:rank` (1-based position of the first expected
+   id, nil when absent) and `:top` (the top `:k` ids). Questions with no
+   expected ids are out of coverage: they report their `:max-score` (should be
+   low) and do not count. Aggregate `{:n :hit-at-1 :hit-at-k :mrr :tag-hit-at-k :k}`;
+   `:tag-hit-at-k` over the questions that name expected tags. Options also
+   pass `:class` to the search. Deterministic, like the search."
+  [db questions opts]
+  (let [opts (or opts {})
+        k (long (or (:k opts) 5))
+        depth (max k (long (or (:depth opts) 20)))
+        by-term (propositions-by-term (:propositions db))
+        g (fn [q key] (or (get q key) (get q (name key))))
+        rows (vec (for [q questions
+                        :let [expected (vec (g q :expected_atom_ids))
+                              tags (vec (g q :expected_tags))
+                              hits (search-terms-in-db db (str (g q :question))
+                                                       (cond-> {:k depth}
+                                                         (:class opts) (assoc :class (:class opts))))
+                              rank (some (fn [[i h]] (when (some #(id-matches? (:id h) %) expected) (inc i)))
+                                         (map-indexed vector hits))
+                              topk (take k hits)]]
+                    (cond-> {:id (str (g q :id))
+                             :top (mapv :id topk)
+                             :covered? (boolean (seq expected))}
+                      (seq expected) (assoc :rank rank)
+                      (empty? expected) (assoc :max-score (or (:score (first hits)) 0.0))
+                      (seq tags) (assoc :tag-hit? (boolean (some (fn [h] (some (term-tags by-term h) tags)) topk))))))
+        covered (filterv :covered? rows)
+        n (count covered)
+        ratio (fn [pred] (if (pos? n) (double (/ (count (filter pred covered)) n)) 0.0))
+        tagged (filterv #(contains? % :tag-hit?) covered)]
+    {:k k
+     :aggregate {:n n
+                 :hit-at-1 (ratio #(= 1 (:rank %)))
+                 :hit-at-k (ratio #(and (:rank %) (<= (:rank %) k)))
+                 :mrr (if (pos? n) (/ (reduce + (map #(if (:rank %) (/ 1.0 (:rank %)) 0.0) covered)) n) 0.0)
+                 :tag-hit-at-k (if (seq tagged)
+                              (double (/ (count (filter :tag-hit? tagged)) (count tagged)))
+                              nil)}
+     :questions (mapv #(dissoc % :covered?) covered)
+     :out-of-coverage (mapv #(select-keys % [:id :max-score :top]) (remove :covered? rows))}))
 
 (defn- link-lookup
   "The `kimun.lib.links.resolver` lookup over the project files `files`: a
@@ -256,6 +322,11 @@
        (fn
          ([query] (run-rank query {}))
          ([query opts] (run-rank query opts))))
+     'search-eval
+     (fn
+       ([questions] (search-eval-in-db (current-db) questions {}))
+       ([questions opts] (search-eval-in-db (current-db) questions (or opts {}))))
+
      'search-terms
      (fn
        ([query] (search-terms-in-db (current-db) query {}))

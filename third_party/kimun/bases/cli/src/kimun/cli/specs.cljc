@@ -42,6 +42,7 @@
    :extension   {:ref "CMD" :desc "mcp: start CMD (an MCP server over stdio) and mount its tools; repeatable" :coerce [:string]}
    :key         {:ref "K" :desc "The key a projection field is read from (models add-field)"}
    :k           {:ref "N" :desc "Maximum hits (`search`: ranked graph terms; default 10)"}
+   :eval        {:ref "FILE" :desc "search: evaluate the search against a YAML question set (questions: [{id, question, expected_atom_ids, expected_tags}]) -> hit@1, hit@k, MRR"}
    :class       {:ref "CLASS" :desc "Keep only terms that are or descend from CLASS (`search`)"}
    :counts      {:desc "Include how many documents each model links and reads (models list; reads them all)" :coerce :boolean}
    :kind        {:ref "KIND" :desc "Plugin repo template kind: clj (default) or ui (pkg init)"}

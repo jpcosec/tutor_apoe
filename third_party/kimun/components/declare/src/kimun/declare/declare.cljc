@@ -1241,6 +1241,16 @@
                               (sci/eval-string+ ctx (prelude c names) {:ns (sci/create-ns c nil)})))
                           (when (seq active-canon-rels)
                             (sci/eval-string+ ctx (canon-prelude active-canon-rels) {:ns (sci/create-ns context nil)}))
+                          ;; `isa` is a kernel builtin (gate/builtin-relations): usable without
+                          ;; declaring it, unless the file defines, refers or auto-resolves its own
+                          ;; (owner, 2026-12-16: «agregalo entonces»)
+                          (when (and (not vocab?)
+                                     (not (contains? (:local-rels local-scan) "isa"))
+                                     (not (contains? referred "isa"))
+                                     (not (contains? (:auto-rels scoped) "isa"))
+                                     (not (contains? (:ambiguous-rels scoped) "isa")))
+                            (sci/eval-string+ ctx "(defmacro isa [& args] (kimun.declare.impl/expand-as 'isa &form &env args resolve))"
+                                              {:ns (sci/create-ns context nil)}))
                           (doseq [[p-sym target-sym] (:implicit-aliases scoped)]
                             (sci/create-ns target-sym nil)
                             (sci/eval-string+ ctx (str "(clojure.core/alias '" p-sym " '" target-sym ")") {:ns (sci/create-ns context nil)}))

@@ -10,10 +10,10 @@ van `bases/{cli,http,mcp}/src`: el tutor corre el CLI `kimun` vendorizado
 No van `bases/` de tests ni ningún `test/`.
 
 - Origen: copia local en `/mnt/ssd/proyectos/upla/deps/kimun` (git, público).
-- Commit: `a3160ac6721ca04343fee09ce835ce28bf0f313b` (pin `a3160ac6`, 2026-12-15),
-  «closeout: G operational value as SHACL report».
+- Commit: `167ff8618d0ab92a6da0b306a6b2eb9d17d08a72` (pin `167ff861`, 2026-12-15),
+  «fix(errors): query family stays deliberate-70; docs: SERVE-4 detail».
 - Extraído el 2026-12-15 con
-  `git -C /mnt/ssd/proyectos/upla/deps/kimun archive --prefix=kimun-a3160ac6/ a3160ac6 | tar -x -C /tmp`
+  `git -C ~/proyectos/kimun archive 167ff861 | tar -x -C /tmp/kimun-arch && bb vendor-update /tmp/kimun-arch`
   y copiado a este directorio. Este primer commit es la copia tal cual;
   cualquier adaptación va en un commit posterior.
 - `deps.edn` y `bb.edn` de este directorio los genera `bb vendor-update` de la
