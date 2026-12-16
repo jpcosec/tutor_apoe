@@ -1,0 +1,1 @@
+{:id legos/docs, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0", vocab/dcterms "1.0.0"}, :provides {:projections [legos/agent-doc legos/self-doc legos/machine-doc]}, :entry "src/legos/docs.clj", :sha256 "a186c68e642b13986ad51a3f2e17716c999482d80c368935e9a3b3ceb2282b66"}

@@ -1,0 +1,1 @@
+{:id legos.lego/effect-undo, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "effect-undo.clj", :sha256 "b40b3e4d8d16bcfae62624aaacfb3b00f3b0870b35d355b7709e4e5c75b6a641"}

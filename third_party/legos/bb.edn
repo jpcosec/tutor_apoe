@@ -1,0 +1,203 @@
+{:paths ["components/agent/src"
+         "components/agent/test"
+         "components/contracts/src"
+         "components/contracts/test"
+         "components/grants/src"
+         "components/grants/test"
+         "components/llm/src"
+         "components/llm/test"
+         "components/records/src"
+         "components/records/test"
+         "components/store/src"
+         "components/store/test"
+         "components/world/src"
+         "components/world/test"
+         "components/fork/src"
+         "components/fork/test"
+         "components/jev-choose/src"
+         "components/jev-choose/test"
+         "components/decide/src"
+         "components/decide/test"
+         "components/effect-undo/src"
+         "components/effect-undo/test"
+         "components/fs-delete/src"
+         "components/fs-delete/test"
+         "components/fs-edit/src"
+         "components/fs-edit/test"
+         "components/fs-write/src"
+         "components/fs-write/test"
+         "components/fs-grep/src"
+         "components/fs-grep/test"
+         "components/fs-list/src"
+         "components/fs-list/test"
+         "components/fs-read/src"
+         "components/fs-read/test"
+         "components/kit/src"
+         "components/kit/test"
+         "components/goal-verify/src"
+         "components/goal-verify/test"
+         "components/knowledge-write/src"
+         "components/knowledge-write/test"
+         "components/knowledge-read/src"
+         "components/knowledge-read/test"
+         "components/explain-compose/src"
+         "components/explain-compose/test"
+         "components/copy-text/src"
+         "components/copy-text/test"
+         "components/web-search/src"
+         "components/web-search/test"
+         "components/web-fetch/src"
+         "components/web-fetch/test"
+         "components/lego/src"
+         "components/lego/test"
+         "components/lego-encapsulate/src"
+         "components/lego-encapsulate/test"
+         "components/lego-inspect/src"
+         "components/lego-inspect/test"
+         "components/providers/src"
+         "components/providers/test"
+         "components/jev/src"
+         "components/jev/test"
+         "components/drivers/src"
+         "components/drivers/test"
+         "components/loop/src"
+         "components/loop/test"
+         "components/registry/src"
+         "components/registry/test"
+         "components/turn/src"
+         "components/turn/test"
+         "components/compose/src"
+         "components/compose/test"
+         "components/output/src"
+         "components/output/test"
+         "bases/agent-cli/src"
+         "bases/agent-cli/test"
+         "bases/chat/src"
+         "bases/chat/test"
+         "bases/eval/src"
+         "bases/eval/test"
+         "bases/web/src"
+         "bases/web/test"
+         "bases/docs-build/src"
+         "bases/docs-build/test"
+         "projects/legos/test"
+         "kimun/packages/legos/cli/src"
+         "third_party/kimun/resources"
+         "third_party/kimun/components/action/src"
+         "third_party/kimun/components/analysis/src"
+         "third_party/kimun/components/anchoring/src"
+         "third_party/kimun/components/base/src"
+         "third_party/kimun/components/clojure/src"
+         "third_party/kimun/components/code/src"
+         "third_party/kimun/components/code-mode/src"
+         "third_party/kimun/components/declare/src"
+         "third_party/kimun/components/errors/src"
+         "third_party/kimun/components/graph/src"
+         "third_party/kimun/components/languages/src"
+         "third_party/kimun/components/links/src"
+         "third_party/kimun/components/markdown/src"
+         "third_party/kimun/components/models/src"
+         "third_party/kimun/components/notation/src"
+         "third_party/kimun/components/ops/src"
+         "third_party/kimun/components/out/src"
+         "third_party/kimun/components/pkg/src"
+         "third_party/kimun/components/ports/src"
+         "third_party/kimun/components/projection/src"
+         "third_party/kimun/components/query/src"
+         "third_party/kimun/components/rdf/src"
+         "third_party/kimun/components/scxml/src"
+         "third_party/kimun/components/session/src"
+         "third_party/kimun/components/support/src"
+         "third_party/kimun/components/trees/src"
+         "third_party/kimun/components/typing/src"
+         "third_party/kimun/components/views/src"
+         "third_party/kimun/components/yaml/src"]
+ :min-bb-version "1.13.231"
+ :tasks
+ {:requires ([clojure.test :as t]
+             [babashka.fs :as fs]
+             [clojure.string :as str]
+             [kimun.pkg.interface.resolver :as resolver]
+             [legos.agent-cli.core :as agent-cli]
+             [legos.chat.core :as chat]
+             [legos.web.core :as web]
+             [legos.eval.core :as eval]
+             [legos.docs-build.core :as docs-build])
+  test {:doc "Run the Legos Clojure test suite (filterable by substring args)"
+        :task (let [test-roots (filter fs/exists? (concat ["projects/legos/test"]
+                                                      (map str (fs/glob "components" "*/test"))
+                                                      (map str (fs/glob "bases" "*/test"))))
+                    ->ns (fn [root p]
+                           (-> (str (fs/relativize root p))
+                               (str/replace (re-pattern "\\.cljc$") "")
+                               (str/replace "_" "-")
+                               (str/replace fs/file-separator ".")
+                               symbol))
+                    all (sort (distinct (mapcat (fn [root] (map (fn [p] (->ns root p)) (fs/glob root "**/*_test.cljc"))) test-roots)))
+                    filters (vec *command-line-args*)
+                    nses (if (seq filters)
+                           (filterv (fn [n] (some (fn [f] (str/includes? (str n) f)) filters)) all)
+                           all)]
+                (when (empty? nses)
+                  (println "no test namespaces matched:" (pr-str filters))
+                  (System/exit 1))
+                (doseq [n nses] (require n))
+                (let [res (apply t/run-tests nses)]
+                  (println res)
+                  (when (pos? (+ (:fail res) (:error res))) (System/exit 1))))}
+  pkg {:doc "Check Kimun packages under kimun/packages (manifests, rings, entry sha256)"
+       :task (let [res (resolver/check-project ".")]
+               (println {:ok (:ok res) :findings (:findings res) :order (:order res)})
+               (when-not (:ok res) (System/exit 1)))}
+  agent {:doc "Run one agent turn: bb agent --provider openrouter|google|anthropic --model <m> [--agent ID] <goal text...>"
+         :task (System/exit (agent-cli/run-cli *command-line-args*))}
+  chat {:doc "Interactive agent TUI: bb chat --provider openrouter|google|anthropic --model <m> [--agent ID]"
+        :task (System/exit (chat/run-cli *command-line-args*))}
+  eval {:doc "Live capability eval suite: bb eval --provider anthropic --model <m> [--tasks resources/eval/tasks.edn]"
+        :task (System/exit (eval/run-cli *command-line-args*))}
+  vendor-update {:doc "Refresh vendored Kimun (Polylith) from a source dir: bb vendor-update [DIR] (default $KIMUN_SRC, else ../kimun). Copies the components/*/src listed by projects/kimun/deps.edn, resources/ and adapters/semantic; no bases, no tests"
+                 :task (let [src (or (first *command-line-args*) (System/getenv "KIMUN_SRC") "../kimun")
+                             dst "third_party/kimun"
+                             proj (str src "/projects/kimun/deps.edn")]
+                         (when-not (fs/exists? proj)
+                           (println (str "✗ " proj " not found (source must be a Polylith Kimun)"))
+                           (System/exit 1))
+                         (let [paths (:paths (clojure.edn/read-string (slurp proj)))
+                               comps (sort (keep (fn [p] (second (re-matches (re-pattern "\\.\\./\\.\\./components/([^/]+)/src") p))) paths))
+                               sync! (fn [from to & excl]
+                                       (apply shell "rsync" "-a" "--delete"
+                                              (concat (mapcat (fn [e] ["--exclude" e]) excl) [(str from "/") (str to "/")])))]
+                           (fs/delete-tree (str dst "/src"))
+                           (fs/delete-tree (str dst "/components"))
+                           (doseq [c comps]
+                             (fs/create-dirs (str dst "/components/" c "/src"))
+                             (sync! (str src "/components/" c "/src") (str dst "/components/" c "/src")))
+                           (sync! (str src "/resources") (str dst "/resources") "git-sha")
+                           (sync! (str src "/adapters/semantic") (str dst "/adapters/semantic") ".venv" "__pycache__" "tests")
+                           (spit (str dst "/deps.edn")
+                                 (str ";; Generado por `bb vendor-update` desde projects/kimun/deps.edn de Kimun (sin bases).\n"
+                                      (pr-str {:paths (vec (concat ["resources"] (map (fn [c] (str "components/" c "/src")) comps)))
+                                               :deps {'org.clojure/clojure {:mvn/version "1.12.8"}}})
+                                      "\n"))
+                           (println (str "vendored kimun updated from " src " (" (count comps) " components)"))
+                           (println "update the pin and the command in third_party/kimun/VENDORED.md")))}
+  pod-install {:doc "Install the Kimun tree-sitter pod (K4) into ~/.kimun/pods with kimun.ops.interface.pod/install-pod! (needs network): bb pod-install [VERSION]"
+               :task (let [install! (requiring-resolve 'kimun.ops.interface.pod/install-pod!)
+                           resolved (requiring-resolve 'kimun.ops.interface.pod/resolved-pod)
+                           v (first *command-line-args*)]
+                       (println (pr-str (install! (if v {:version v} {}))))
+                       (println (pr-str (select-keys (resolved {}) [:path :source]))))}
+  semantic-env {:doc "Create the venv of Kimun's vendored semantic adapter (pySHACL, rdflib; third_party/kimun/adapters/semantic/.venv, ignored by git) with uv, as Kimun's own bb semantic-env does"
+                :task (do (shell "uv" "venv" "--allow-existing" "third_party/kimun/adapters/semantic/.venv")
+                          (shell "uv" "pip" "install" "--python" "third_party/kimun/adapters/semantic/.venv/bin/python"
+                                 "-r" "third_party/kimun/adapters/semantic/requirements.txt"
+                                 "-c" "third_party/kimun/adapters/semantic/requirements.lock"))}
+  docs {:doc "Build the spec site views: bb docs [--exports-only] [dir]"
+        :task (System/exit (docs-build/run-cli :site *command-line-args*))}
+  docs-technical {:doc "Project the technical class model and build its views: bb docs-technical [dir]"
+                  :task (System/exit (docs-build/run-cli :technical *command-line-args*))}
+  web {:doc "Serve the store UI + API: bb web --provider anthropic --model <m> [--port 7777]"
+       :task (System/exit (web/run-cli *command-line-args*))}
+  repl {:doc "Open the Kimun REPL (CLI `kimun repl`, installed in ~/.local/bin) over this project"
+        :override-builtin true
+        :task (shell {:dir (System/getProperty "user.dir")} "kimun" "repl")}}}

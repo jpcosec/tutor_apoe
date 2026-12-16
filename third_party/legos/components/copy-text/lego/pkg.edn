@@ -1,0 +1,1 @@
+{:id legos.lego/copy-text, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "copy-text.clj", :sha256 "37bb799ad0360871655f900767947d443d69d372ce11a6ce1c04a247e350c38a"}

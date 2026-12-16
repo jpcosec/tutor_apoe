@@ -1,0 +1,61 @@
+(ns legos.decl.decide
+  "Declaracion del lego piece.decide: lo que promete, sus puertos, su efecto, de que es
+  implementacion y como se comprueba. Su SelfDoc y su codigo viajan en esta
+  misma carpeta de componente; la definicion de lo que es un lego es `legos.onto`."
+  {:how :declared :by "legos"}
+  (:require [vocab.rdf :as rdf]
+            [legos.onto :refer [promises port port-direction port-name port-type effect
+                                 implements completion-test has-self
+                                 datatype-name datatype-field field-name field-type field-required why-any]]))
+
+(rdf/type piece.decide legos.onto/Piece)
+(promises piece.decide "decide")
+(implements piece.decide "component:decide")
+(has-self piece.decide "piece.decide.self.md")
+(completion-test piece.decide "legos.decide.core-test/delegates-the-view-to-the-driver")
+(effect piece.decide "none")
+
+(rdf/type piece.decide.in.view legos.onto/Port)
+(port piece.decide piece.decide.in.view)
+(port-direction piece.decide.in.view "in")
+(port-name piece.decide.in.view "view")
+(port-type piece.decide.in.view legos.onto/any)
+(rdf/type piece.decide.out.decision legos.onto/Port)
+(port piece.decide piece.decide.out.decision)
+(port-direction piece.decide.out.decision "out")
+(port-name piece.decide.out.decision "decision")
+(port-type piece.decide.out.decision type.decision)
+(why-any piece.decide.in.view "the view is built by the loop each turn (goal, permissions, tools, recent events) and grows with the agent definition, not by a model or a fixed schema")
+
+;; Types declarados (PLAN 24)
+(rdf/type type.decision legos.onto/DataType)
+(datatype-name type.decision "decision")
+(rdf/type type.decision.action legos.onto/Field)
+(datatype-field type.decision type.decision.action)
+(field-name type.decision.action "action")
+(field-type type.decision.action legos.onto/string)
+(field-required type.decision.action "true")
+(rdf/type type.decision.target legos.onto/Field)
+(datatype-field type.decision type.decision.target)
+(field-name type.decision.target "target")
+(field-type type.decision.target legos.onto/any)
+(field-required type.decision.target "false")
+(why-any type.decision.target "the target is a reference string for read and act and a proposition map for write")
+(rdf/type type.decision.inputs legos.onto/Field)
+(datatype-field type.decision type.decision.inputs)
+(field-name type.decision.inputs "inputs")
+(field-type type.decision.inputs legos.onto/any)
+(field-required type.decision.inputs "false")
+(why-any type.decision.inputs "a map from the ports of the chosen tool to values: its keys are the ports of that tool")
+(rdf/type type.decision.bindings legos.onto/Field)
+(datatype-field type.decision type.decision.bindings)
+(field-name type.decision.bindings "bindings")
+(field-type type.decision.bindings legos.onto/any)
+(field-required type.decision.bindings "false")
+(why-any type.decision.bindings "a map from the ports of the chosen tool to the output of an earlier step: its keys are the ports of that tool")
+(rdf/type type.decision.outputs legos.onto/Field)
+(datatype-field type.decision type.decision.outputs)
+(field-name type.decision.outputs "outputs")
+(field-type type.decision.outputs legos.onto/any)
+(field-required type.decision.outputs "false")
+(why-any type.decision.outputs "the proposed outputs, keyed by whatever the goal criteria ask for")

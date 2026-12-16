@@ -1,0 +1,3 @@
+{:paths ["src"]
+ :deps {kimun/kimun {:local/root "../../third_party/kimun"}}
+ :aliases {:test {:extra-paths ["test"]}}}
