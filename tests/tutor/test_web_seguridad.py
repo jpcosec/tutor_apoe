@@ -16,6 +16,7 @@ from tutor.web import DAILY_LIMIT_MESSAGE, OWNER_COOKIE, create_app
 def _sin_env_de_despliegue(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("TUTOR_CORS_ORIGINS", raising=False)
     monkeypatch.delenv("TUTOR_CHAT_DAILY_LIMIT", raising=False)
+    monkeypatch.delenv("TUTOR_STATE_DIR", raising=False)
     monkeypatch.setenv("TUTOR_EMBEDDER", "hash")
 
 
@@ -125,3 +126,33 @@ def test_tope_por_ip_sin_cookie(kb_root, monkeypatch: pytest.MonkeyPatch) -> Non
     app = create_app(kb_root, model="test")
     codes = [TestClient(app).post("/api/chat", json={"message": f"m{i}"}).status_code for i in range(4)]
     assert codes == [200, 200, 200, 429]
+
+
+def test_tope_persiste_entre_reinicios(kb_root, monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    """Con TUTOR_STATE_DIR, reiniciar el servidor (otra app) no reinicia el tope, y el archivo
+    no guarda el secreto de la cookie."""
+    monkeypatch.setenv("TUTOR_CHAT_DAILY_LIMIT", "1")
+    monkeypatch.setenv("TUTOR_STATE_DIR", str(tmp_path / "estado"))
+    first = TestClient(create_app(kb_root, model="test"))
+    assert first.post("/api/chat", json={"message": "uno"}).status_code == 200
+    secreto = first.cookies.get(OWNER_COOKIE)
+    again = TestClient(create_app(kb_root, model="test"))  # "reinicio": app nueva, mismo estado
+    again.cookies.set(OWNER_COOKIE, secreto)
+    assert again.post("/api/chat", json={"message": "dos"}).status_code == 429
+    assert secreto.encode() not in (tmp_path / "estado" / "usage.sqlite").read_bytes()
+
+
+def test_ledger_borra_dias_viejos(tmp_path) -> None:
+    from tutor.usage import UsageLedger
+
+    ledger = UsageLedger(tmp_path / "u.sqlite")
+    assert ledger.try_take("2026-01-01", [("owner", "a", 1)])
+    assert not ledger.try_take("2026-01-01", [("owner", "a", 1)])
+    assert ledger.try_take("2026-01-02", [("owner", "a", 1)])  # día nuevo, cupo nuevo
+    import sqlite3
+
+    days = {d for (d,) in sqlite3.connect(tmp_path / "u.sqlite").execute("SELECT day FROM usage")}
+    assert days == {"2026-01-02"}
+    # todo o nada: si un contador está lleno no se suma al otro
+    assert not ledger.try_take("2026-01-02", [("ip", "x", 5), ("owner", "a", 1)])
+    assert ledger.try_take("2026-01-02", [("ip", "x", 1)])
