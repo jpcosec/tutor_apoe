@@ -1,0 +1,13 @@
+{:ring 1,
+ :source-sha256
+ "7d203989f67b38bca572253942acc5a1bf24ce3ccfece16f072dcb4be2b79a96",
+ :source "resources/kimun/vocab/sources/prov.ttl",
+ :requires #:vocab{owl "1.0.0", rdf "1.0.0", rdfs "1.0.0"},
+ :id vocab/prov,
+ :iri "http://www.w3.org/ns/prov#",
+ :entry "kimun/vocab/prov.clj",
+ :provides {:ontologies [vocab/prov]},
+ :sha256
+ "99742fe9356ccb1743aca7b20cd087941ae33ad43a7e1e77b596ee7c035ef7ef",
+ :default-prefix "prov",
+ :version "1.0.0"}

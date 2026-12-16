@@ -1,0 +1,18 @@
+{:ring 1,
+ :source-sha256
+ "8935462c4a8ac8ff1925b4ddd0a2cbbc23d07a52a2a339b02fb08c1c03b172dc",
+ :source "resources/kimun/vocab/sources/sioc.rdf",
+ :requires
+ #:vocab{dcterms "1.0.0",
+         foaf "1.0.0",
+         owl "1.0.0",
+         rdf "1.0.0",
+         rdfs "1.0.0"},
+ :id vocab/sioc,
+ :iri "http://rdfs.org/sioc/ns#",
+ :entry "kimun/vocab/sioc.clj",
+ :provides {:ontologies [vocab/sioc]},
+ :sha256
+ "ef3c2526ea00585bb1e1eb0d10274c7448beccb23ddda57494d029606d1e51fa",
+ :default-prefix "sioc",
+ :version "1.0.0"}

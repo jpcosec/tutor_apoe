@@ -1,0 +1,13 @@
+{:ring 1,
+ :source-sha256
+ "0e5d8aea0eab98a072d4a02faaee1ee914ec99eab2ca473429726faed4a13f69",
+ :source "resources/kimun/vocab/sources/sh.ttl",
+ :requires #:vocab{owl "1.0.0", rdf "1.0.0", rdfs "1.0.0"},
+ :id vocab/sh,
+ :iri "http://www.w3.org/ns/shacl#",
+ :entry "kimun/vocab/sh.clj",
+ :provides {:ontologies [vocab/sh]},
+ :sha256
+ "9d0420f966ed6fd437290ce5f899f35c897363d1e7a2be23f67ee154458f3a45",
+ :default-prefix "sh",
+ :version "1.0.0"}

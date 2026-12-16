@@ -1,0 +1,22 @@
+{:ring 1,
+ :source-sha256
+ "7f15ca89398c4f235f478a4b3b8d1f975d63c5a860b77c8a8fce01f791b7ae2f",
+ :source "resources/kimun/vocab/sources/schema.ttl",
+ :requires
+ #:vocab{dcat "1.0.0",
+         dcterms "1.0.0",
+         foaf "1.0.0",
+         owl "1.0.0",
+         prov "1.0.0",
+         rdf "1.0.0",
+         rdfs "1.0.0",
+         skos "1.0.0",
+         vcard "1.0.0"},
+ :id vocab/schema,
+ :iri "https://schema.org/",
+ :entry "kimun/vocab/schema.clj",
+ :provides {:ontologies [vocab/schema]},
+ :sha256
+ "329ede464f4329055388bf125d1554d2df65f06c92eb1aecaab1a2af99d60b87",
+ :default-prefix "schema",
+ :version "1.0.0"}

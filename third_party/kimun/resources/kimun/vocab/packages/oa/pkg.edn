@@ -1,0 +1,13 @@
+{:ring 1,
+ :source-sha256
+ "f661e37d33bf29176390101687711734a7e33a716bdecfb66b90c732373d7af5",
+ :source "resources/kimun/vocab/sources/oa.ttl",
+ :requires #:vocab{dc "1.0.0", dcterms "1.0.0", foaf "1.0.0", owl "1.0.0", prov "1.0.0", rdf "1.0.0", rdfs "1.0.0", skos "1.0.0"},
+ :id vocab/oa,
+ :iri "http://www.w3.org/ns/oa#",
+ :entry "kimun/vocab/oa.clj",
+ :provides {:ontologies [vocab/oa]},
+ :sha256
+ "1dcb945711071092528ab68b5749e4a3e2a6d4d2606912cc1c06771e354dcc74",
+ :default-prefix "oa",
+ :version "1.0.0"}

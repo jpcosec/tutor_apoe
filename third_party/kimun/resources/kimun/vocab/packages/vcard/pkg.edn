@@ -1,0 +1,13 @@
+{:ring 1,
+ :source-sha256
+ "2442baf3d07d660910a0e24dd96b1efe1ec22cb26d12cdfd415195da91b43a0c",
+ :source "resources/kimun/vocab/sources/vcard.ttl",
+ :requires #:vocab{owl "1.0.0", rdf "1.0.0", rdfs "1.0.0"},
+ :id vocab/vcard,
+ :iri "http://www.w3.org/2006/vcard/ns#",
+ :entry "kimun/vocab/vcard.clj",
+ :provides {:ontologies [vocab/vcard]},
+ :sha256
+ "4c1d9971208d848a9e0b90b559988d10bf3ef5c7ef5017f90b35bf3049b0f3a6",
+ :default-prefix "vcard",
+ :version "1.0.0"}
