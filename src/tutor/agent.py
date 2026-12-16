@@ -111,75 +111,51 @@ def build_context(
 
     context = _context_from(kb, previous_mesa, turn)
     context.open_turn(question, None)
-    route = RoleRoute(
-        semantic=True,
-        min_relevance=MIN_RELEVANCE,
-        select="llm" if selector is not None else "heuristic",
-        # el selector ve toda la porción admitida: la KB es chica y así un id válido nunca se descarta
-        llm_pool=max(SELECTOR_POOL, len(kb.in_projection(projection))),
-    )
-    adapter = _SelectorAdapter(kb, selector) if selector is not None else None
-    router = ContextRouter(
-        RouteContextConfig(roles={role: route}),
-        kb,
-        projections={role: projection},
-        selector=adapter,
-    )
-    router.route(context)
-
-    # El ruteador no guarda puntaje para lo que eligió el selector; si éste lo expone, va a la mesa.
-    if adapter is not None and adapter.last_scores:
-        context.active[role] = [
-            e.model_copy(update={"score": adapter.last_scores[e.key]})
-            if e.reason == "llm" and e.key in adapter.last_scores
-            else e
-            for e in context.active.get(role, [])
-        ]
+    _route(kb, context, role, projection, selector)
 
     entries = context.active.get(role, [])
     events = [e for e in context.ledger if e.turn == turn]
     atoms = {e.key: kb.get(e.key) for e in entries if _is_atom(kb.get(e.key))}
-
-    # Recorte a `k` en tres cupos explícitos: lo retenido de la mesa anterior (lo mejor puntuado
-    # hoy, hasta RETAIN_SLOTS), lo nuevo por puntaje, y hermanos por jerarquía (hasta EXPAND).
     ranked = sorted((e for e in entries if e.key in atoms), key=lambda e: (-(e.score or 0.0), e.reason, e.key))
-    kept = [e for e in ranked if atoms[e.key].name in previous_ids][: max(1, k // RETAIN_DIVISOR)]
-    kept_keys = {e.key for e in kept}
-    budget = max(k - len(kept) - EXPAND, 1)
-    chosen_fresh = [e for e in ranked if e.key not in kept_keys][:budget]
 
-    selected: list[dict[str, Any]] = []
-    for entry in sorted(kept + chosen_fresh, key=lambda e: (-(e.score or 0.0), e.key)):
-        document = atoms[entry.key]
-        retained = document.name in previous_ids
-        why = [f"{entry.reason}:{entry.score:.2f}" if entry.score is not None else entry.reason]
-        if retained:
-            why.append("retained_from_previous")
-        selected.append(
-            _item(document, round(entry.score or 0.0, 4), "retained" if retained else entry.reason, "; ".join(why))
-        )
-
+    selected = _trim(ranked, atoms, previous_ids, k)
     expanded = _expand(kb, selected, {e.key: e for e in entries}, k)
     selected.extend(expanded)
-    # Si la jerarquía no llenó su cupo, el resto vuelve a lo nuevo por puntaje.
-    taken = {i["atom_id"] for i in selected}
-    for entry in (e for e in ranked if atoms[e.key].name not in taken):
-        if len(selected) >= k:
-            break
-        selected.append(_item(atoms[entry.key], round(entry.score or 0.0, 4), entry.reason, f"{entry.reason}:{entry.score or 0.0:.2f}"))
-        taken.add(atoms[entry.key].name)
-    # Venga por el cupo que venga, lo que ya estaba en la mesa anterior se marca como retenido.
-    for item in selected:
-        if item["atom_id"] in previous_ids:
-            item["role"] = "retained"
-            if "retained_from_previous" not in item["why"]:
-                item["why"] += "; retained_from_previous"
+    _backfill(selected, ranked, atoms, k)
+    _mark_retained(selected, previous_ids)
 
     selected_ids = [i["atom_id"] for i in selected]
     retained_ids = [i for i in previous_ids if i in selected_ids]
     removed_ids = [i for i in previous_ids if i not in selected_ids]
     added_ids = [i for i in selected_ids if i not in previous_ids]
-    reasoning_log = [
+    reasoning_log = _reasoning_log(
+        question, role, projection, turn, selector, entries, events, previous_ids,
+        retained_ids, removed_ids, added_ids, expanded, selected,
+    )
+    summary = _summary(entries, projection, selected, expanded, retained_ids, removed_ids, k)
+    return {
+        "query": question,
+        "role": role,
+        "projection": projection,
+        "turn": turn,
+        "atom_ids": selected_ids,
+        "items": selected,
+        "retained_atom_ids": retained_ids,
+        "removed_atom_ids": removed_ids,
+        "added_atom_ids": added_ids,
+        "reasoning_summary": summary,
+        "reasoning_log": reasoning_log,
+    }
+
+
+def _reasoning_log(
+    question: str, role: str, projection: str, turn: int, selector: Selector | None,
+    entries: list[Any], events: list[Any], previous_ids: list[str], retained_ids: list[str],
+    removed_ids: list[str], added_ids: list[str], expanded: list[dict[str, Any]],
+    selected: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """El registro paso a paso de cómo se armó la mesa (lo muestra el inspector de cada turno)."""
+    return [
         {"type": "query", "detail": question},
         {"type": "role", "detail": role},
         {"type": "projection", "detail": projection},
@@ -205,6 +181,13 @@ def build_context(
             ],
         },
     ]
+
+
+def _summary(
+    entries: list[Any], projection: str, selected: list[dict[str, Any]], expanded: list[dict[str, Any]],
+    retained_ids: list[str], removed_ids: list[str], k: int,
+) -> list[str]:
+    """El resumen en una línea por hecho: admitidos, seleccionados, retenidos y removidos."""
     summary = [
         f"{len(entries)} admitidos en la proyección {projection}",
         f"se seleccionaron {len(selected)} atoms (k={k}, +{len(expanded)} por jerarquía)",
@@ -213,19 +196,76 @@ def build_context(
         summary.append(f"se retuvieron {len(retained_ids)} atoms previos")
     if removed_ids:
         summary.append(f"se removieron {len(removed_ids)} atoms previos")
-    return {
-        "query": question,
-        "role": role,
-        "projection": projection,
-        "turn": turn,
-        "atom_ids": selected_ids,
-        "items": selected,
-        "retained_atom_ids": retained_ids,
-        "removed_atom_ids": removed_ids,
-        "added_atom_ids": added_ids,
-        "reasoning_summary": summary,
-        "reasoning_log": reasoning_log,
-    }
+    return summary
+
+
+def _route(kb: KnowledgeBase, context: Any, role: str, projection: str, selector: Selector | None) -> None:
+    """Corre el `ContextRouter` del rol sobre `context` y deja en la mesa el puntaje del selector."""
+    route = RoleRoute(
+        semantic=True,
+        min_relevance=MIN_RELEVANCE,
+        select="llm" if selector is not None else "heuristic",
+        # el selector ve toda la porción admitida: la KB es chica y así un id válido nunca se descarta
+        llm_pool=max(SELECTOR_POOL, len(kb.in_projection(projection))),
+    )
+    adapter = _SelectorAdapter(kb, selector) if selector is not None else None
+    router = ContextRouter(
+        RouteContextConfig(roles={role: route}),
+        kb,
+        projections={role: projection},
+        selector=adapter,
+    )
+    router.route(context)
+
+    # El ruteador no guarda puntaje para lo que eligió el selector; si éste lo expone, va a la mesa.
+    if adapter is not None and adapter.last_scores:
+        context.active[role] = [
+            e.model_copy(update={"score": adapter.last_scores[e.key]})
+            if e.reason == "llm" and e.key in adapter.last_scores
+            else e
+            for e in context.active.get(role, [])
+        ]
+
+
+def _trim(ranked: list[Any], atoms: dict[str, Any], previous_ids: list[str], k: int) -> list[dict[str, Any]]:
+    """Recorte a `k` en dos de los tres cupos: lo retenido de la mesa anterior (lo mejor puntuado
+    hoy, hasta `k // RETAIN_DIVISOR`) y lo nuevo por puntaje; el tercero (hermanos, hasta EXPAND)
+    lo pone `_expand`."""
+    kept = [e for e in ranked if atoms[e.key].name in previous_ids][: max(1, k // RETAIN_DIVISOR)]
+    kept_keys = {e.key for e in kept}
+    budget = max(k - len(kept) - EXPAND, 1)
+    chosen_fresh = [e for e in ranked if e.key not in kept_keys][:budget]
+
+    selected: list[dict[str, Any]] = []
+    for entry in sorted(kept + chosen_fresh, key=lambda e: (-(e.score or 0.0), e.key)):
+        document = atoms[entry.key]
+        retained = document.name in previous_ids
+        why = [f"{entry.reason}:{entry.score:.2f}" if entry.score is not None else entry.reason]
+        if retained:
+            why.append("retained_from_previous")
+        selected.append(
+            _item(document, round(entry.score or 0.0, 4), "retained" if retained else entry.reason, "; ".join(why))
+        )
+    return selected
+
+
+def _backfill(selected: list[dict[str, Any]], ranked: list[Any], atoms: dict[str, Any], k: int) -> None:
+    """Si la jerarquía no llenó su cupo, el resto vuelve a lo nuevo por puntaje."""
+    taken = {i["atom_id"] for i in selected}
+    for entry in (e for e in ranked if atoms[e.key].name not in taken):
+        if len(selected) >= k:
+            break
+        selected.append(_item(atoms[entry.key], round(entry.score or 0.0, 4), entry.reason, f"{entry.reason}:{entry.score or 0.0:.2f}"))
+        taken.add(atoms[entry.key].name)
+
+
+def _mark_retained(selected: list[dict[str, Any]], previous_ids: list[str]) -> None:
+    """Venga por el cupo que venga, lo que ya estaba en la mesa anterior se marca como retenido."""
+    for item in selected:
+        if item["atom_id"] in previous_ids:
+            item["role"] = "retained"
+            if "retained_from_previous" not in item["why"]:
+                item["why"] += "; retained_from_previous"
 
 
 class _SelectorAdapter:

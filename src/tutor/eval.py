@@ -491,50 +491,67 @@ def _mean(values: Iterable[float | None]) -> float | None:
 def summarize(records: list[dict[str, Any]], k: int) -> dict[str, Any]:
     """Promedios sobre las preguntas respondidas: retrieval, citas, groundedness y respuesta."""
     ok = [r for r in records if "error" not in r]
-    scored = [r for r in ok if r["retrieval"]["scored"]]
-    claims = sum(r["groundedness"].get("n_claims") or 0 for r in ok if r["groundedness"]["status"] == "ok")
-    supported = sum(r["groundedness"].get("n_supported") or 0 for r in ok if r["groundedness"]["status"] == "ok")
-    statuses = {r["groundedness"]["status"] for r in ok}
-    costs = [r["answer"]["cost_usd"] for r in ok if r["answer"]["cost_usd"] is not None]
     return {
         "n_questions": len(records),
         "n_ok": len(ok),
         "n_errors": len(records) - len(ok),
-        "retrieval": {
-            "n_scored": len(scored),
-            "hit@1": _mean(r["retrieval"]["hit@1"] for r in scored),
-            f"hit@{k}": _mean(r["retrieval"]["hit@k"] for r in scored),
-            "mrr": _mean(r["retrieval"]["rr"] for r in scored),
-            f"tag_hit@{k}": _mean(r["retrieval"]["tag_hit@k"] for r in scored),
-            "max_noul_mean": _mean(r["retrieval"]["max_noul"] for r in ok),
-            "max_noul_min": min((r["retrieval"]["max_noul"] for r in ok if r["retrieval"]["max_noul"] is not None), default=None),
-        },
-        "citations": {
-            "n_cited_mean": _mean(r["citations"]["n_cited"] for r in ok),
-            "valid_rate": _mean(r["citations"]["valid_rate"] for r in ok),
-            "in_mesa_rate": _mean(r["citations"]["in_mesa_rate"] for r in ok),
-            "n_invalid_total": sum(len(r["citations"]["invalid"]) for r in ok),
-            "n_out_of_mesa_total": sum(len(r["citations"]["out_of_mesa"]) for r in ok),
-            "coverage": _mean(r["citations"]["coverage"] for r in ok),
-            "n_without_citations": sum(1 for r in ok if r["citations"]["n_cited"] == 0),
-        },
-        "groundedness": {
-            "status": "ok" if "ok" in statuses else ("skipped" if statuses else "n/a"),
-            "n_claims": claims,
-            "n_supported": supported,
-            "fraction_supported": round(supported / claims, 4) if claims else None,
-            "per_question_mean": _mean(r["groundedness"]["fraction_supported"] for r in ok),
-        },
-        "answer": {
-            "chars_mean": _mean(r["answer"]["chars"] for r in ok),
-            "words_mean": _mean(r["answer"]["words"] for r in ok),
-            "latency_ms_mean": _mean(r["answer"]["latency_ms"] for r in ok),
-            "latency_ms_max": max((r["answer"]["latency_ms"] for r in ok), default=None),
-            "input_tokens_total": sum(r["answer"]["input_tokens"] or 0 for r in ok),
-            "output_tokens_total": sum(r["answer"]["output_tokens"] or 0 for r in ok),
-            "requests_mean": _mean(r["answer"]["requests"] for r in ok),
-            "cost_usd_total": round(sum(costs), 5) if costs else None,
-        },
+        "retrieval": _summarize_retrieval(ok, k),
+        "citations": _summarize_citations(ok),
+        "groundedness": _summarize_groundedness(ok),
+        "answer": _summarize_answer(ok),
+    }
+
+
+def _summarize_retrieval(ok: list[dict[str, Any]], k: int) -> dict[str, Any]:
+    scored = [r for r in ok if r["retrieval"]["scored"]]
+    return {
+        "n_scored": len(scored),
+        "hit@1": _mean(r["retrieval"]["hit@1"] for r in scored),
+        f"hit@{k}": _mean(r["retrieval"]["hit@k"] for r in scored),
+        "mrr": _mean(r["retrieval"]["rr"] for r in scored),
+        f"tag_hit@{k}": _mean(r["retrieval"]["tag_hit@k"] for r in scored),
+        "max_noul_mean": _mean(r["retrieval"]["max_noul"] for r in ok),
+        "max_noul_min": min((r["retrieval"]["max_noul"] for r in ok if r["retrieval"]["max_noul"] is not None), default=None),
+    }
+
+
+def _summarize_citations(ok: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "n_cited_mean": _mean(r["citations"]["n_cited"] for r in ok),
+        "valid_rate": _mean(r["citations"]["valid_rate"] for r in ok),
+        "in_mesa_rate": _mean(r["citations"]["in_mesa_rate"] for r in ok),
+        "n_invalid_total": sum(len(r["citations"]["invalid"]) for r in ok),
+        "n_out_of_mesa_total": sum(len(r["citations"]["out_of_mesa"]) for r in ok),
+        "coverage": _mean(r["citations"]["coverage"] for r in ok),
+        "n_without_citations": sum(1 for r in ok if r["citations"]["n_cited"] == 0),
+    }
+
+
+def _summarize_groundedness(ok: list[dict[str, Any]]) -> dict[str, Any]:
+    graded = [r["groundedness"] for r in ok if r["groundedness"]["status"] == "ok"]
+    claims = sum(g.get("n_claims") or 0 for g in graded)
+    supported = sum(g.get("n_supported") or 0 for g in graded)
+    statuses = {r["groundedness"]["status"] for r in ok}
+    return {
+        "status": "ok" if "ok" in statuses else ("skipped" if statuses else "n/a"),
+        "n_claims": claims,
+        "n_supported": supported,
+        "fraction_supported": round(supported / claims, 4) if claims else None,
+        "per_question_mean": _mean(r["groundedness"]["fraction_supported"] for r in ok),
+    }
+
+
+def _summarize_answer(ok: list[dict[str, Any]]) -> dict[str, Any]:
+    costs = [r["answer"]["cost_usd"] for r in ok if r["answer"]["cost_usd"] is not None]
+    return {
+        "chars_mean": _mean(r["answer"]["chars"] for r in ok),
+        "words_mean": _mean(r["answer"]["words"] for r in ok),
+        "latency_ms_mean": _mean(r["answer"]["latency_ms"] for r in ok),
+        "latency_ms_max": max((r["answer"]["latency_ms"] for r in ok), default=None),
+        "input_tokens_total": sum(r["answer"]["input_tokens"] or 0 for r in ok),
+        "output_tokens_total": sum(r["answer"]["output_tokens"] or 0 for r in ok),
+        "requests_mean": _mean(r["answer"]["requests"] for r in ok),
+        "cost_usd_total": round(sum(costs), 5) if costs else None,
     }
 
 
@@ -908,6 +925,75 @@ def usage_from_evals(evals_dir: Path | str | None) -> dict[str, Any]:
     return {"dir": str(base), "n_runs": len(runs), "in_mesa": in_mesa, "cited": cited}
 
 
+def _answer_lengths(atoms: list[dict[str, Any]], short_chars: int, long_chars: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Átomos con respuesta bajo `short_chars` y sobre `long_chars` caracteres."""
+    sized = [{"id": a["id"], "chars": len(str(a["summary"]).strip())} for a in atoms]
+    return [x for x in sized if x["chars"] < short_chars], [x for x in sized if x["chars"] > long_chars]
+
+
+def _near_duplicates(atoms: list[dict[str, Any]], dup_ratio: float, embed_sim: float) -> list[dict[str, Any]]:
+    """Pares de átomos con títulos iguales, parecidos (Jaccard) o cercanos por embedding."""
+    from tutor.embedding import HashEmbedder
+
+    normalized = {a["id"]: _norm_title(a["title"]) for a in atoms}
+    vectors = dict(zip([a["id"] for a in atoms], HashEmbedder().embed([a["title"] for a in atoms]))) if atoms else {}
+    duplicates = []
+    ordered = sorted(atoms, key=lambda a: a["id"])
+    for i, a in enumerate(ordered):
+        for b in ordered[i + 1 :]:
+            na, nb = normalized[a["id"]], normalized[b["id"]]
+            ratio = _jaccard(na, nb)
+            sim = _cosine(vectors[a["id"]], vectors[b["id"]])
+            signals = _duplicate_signals(na, nb, ratio, sim, dup_ratio, embed_sim)
+            if signals:
+                duplicates.append({"a": a["id"], "b": b["id"], "title_a": a["title"], "title_b": b["title"], "ratio": round(ratio, 3), "embed_sim": round(sim, 3), "signals": signals})
+    return duplicates
+
+
+def _duplicate_signals(na: str, nb: str, ratio: float, sim: float, dup_ratio: float, embed_sim: float) -> list[str]:
+    signals = []
+    if na and na == nb:
+        signals.append("title_equal")
+    elif ratio >= dup_ratio:
+        signals.append(f"title_jaccard:{ratio:.2f}")
+    if sim >= embed_sim:
+        signals.append(f"embed_sim:{sim:.2f}")
+    return signals
+
+
+def _undeclared_tags(atoms: list[dict[str, Any]], namespaces: set[str]) -> list[dict[str, Any]]:
+    """Tags sin `namespace:` o con un namespace que la KB no declara."""
+    bad_tags = []
+    for a in atoms:
+        for tag in a["tags"]:
+            ns, sep, _ = str(tag).partition(":")
+            if not sep or ns not in namespaces:
+                bad_tags.append({"id": a["id"], "tag": tag, "reason": "sin namespace" if not sep else f"namespace no declarado: {ns}"})
+    return bad_tags
+
+
+def _branches_without_atoms(kb: Any, branches: list[dict[str, Any]], atom_ids: set[str]) -> list[dict[str, Any]]:
+    """Ramas sin ningún átomo debajo, recorriendo la jerarquía `child_of`."""
+    kids = {b["id"]: world.children(kb, b["id"]) for b in branches}
+
+    def has_atoms(branch_id: str, seen: set[str]) -> bool:
+        if branch_id in seen:
+            return False
+        seen.add(branch_id)
+        return any(c["id"] in atom_ids or (c["id"] in kids and has_atoms(c["id"], seen)) for c in kids.get(branch_id, []))
+
+    return [{"id": b["id"], "title": b["title"], "n_children": len(kids[b["id"]]), "has_atoms_below": has_atoms(b["id"], set())} for b in branches if not has_atoms(b["id"], set())]
+
+
+def _usage_ranking(usage: dict[str, Any], atom_ids: set[str]) -> tuple[list[str], list[dict[str, Any]]]:
+    """Con corridas medidas: átomos nunca en mesa ni citados, y los 10 más usados."""
+    if not usage["n_runs"]:
+        return [], []
+    never_used = sorted(a for a in atom_ids if not usage["in_mesa"].get(a) and not usage["cited"].get(a))
+    most_used = sorted(({"id": a, "in_mesa": usage["in_mesa"].get(a, 0), "cited": usage["cited"].get(a, 0)} for a in atom_ids), key=lambda u: (-u["cited"], -u["in_mesa"], u["id"]))[:10]
+    return never_used, most_used
+
+
 def atoms_health(
     kb: Any,
     evals_dir: Path | str | None = None,
@@ -919,58 +1005,21 @@ def atoms_health(
 ) -> dict[str, Any]:
     """Diagnóstico de la KB: sin provenance, respuestas cortas/largas, títulos casi duplicados,
     tags sin namespace declarado, ramas sin hojas, huérfanos y —con corridas en `evals_dir`— uso."""
-    from tutor.embedding import HashEmbedder
-
     atoms = world.list_atoms(kb)
     branches = world.list_branches(kb)
     atom_ids = {a["id"] for a in atoms}
     namespaces = {str(d.payload.get("tag")) for d in kb.by_model("TagNamespaceDoc")}
 
     no_provenance = [a["id"] for a in atoms if not str(a.get("provenance") or "").strip()]
-    short = [{"id": a["id"], "chars": len(str(a["summary"]).strip())} for a in atoms if len(str(a["summary"]).strip()) < short_chars]
-    long_ = [{"id": a["id"], "chars": len(str(a["summary"]).strip())} for a in atoms if len(str(a["summary"]).strip()) > long_chars]
-
-    normalized = {a["id"]: _norm_title(a["title"]) for a in atoms}
-    vectors = dict(zip([a["id"] for a in atoms], HashEmbedder().embed([a["title"] for a in atoms]))) if atoms else {}
-    duplicates = []
-    ordered = sorted(atoms, key=lambda a: a["id"])
-    for i, a in enumerate(ordered):
-        for b in ordered[i + 1 :]:
-            na, nb = normalized[a["id"]], normalized[b["id"]]
-            ratio = _jaccard(na, nb)
-            sim = _cosine(vectors[a["id"]], vectors[b["id"]])
-            signals = []
-            if na and na == nb:
-                signals.append("title_equal")
-            elif ratio >= dup_ratio:
-                signals.append(f"title_jaccard:{ratio:.2f}")
-            if sim >= embed_sim:
-                signals.append(f"embed_sim:{sim:.2f}")
-            if signals:
-                duplicates.append({"a": a["id"], "b": b["id"], "title_a": a["title"], "title_b": b["title"], "ratio": round(ratio, 3), "embed_sim": round(sim, 3), "signals": signals})
-
-    bad_tags = []
-    for a in atoms:
-        for tag in a["tags"]:
-            ns, sep, _ = str(tag).partition(":")
-            if not sep or ns not in namespaces:
-                bad_tags.append({"id": a["id"], "tag": tag, "reason": "sin namespace" if not sep else f"namespace no declarado: {ns}"})
-
-    kids = {b["id"]: world.children(kb, b["id"]) for b in branches}
-
-    def has_atoms(branch_id: str, seen: set[str]) -> bool:
-        if branch_id in seen:
-            return False
-        seen.add(branch_id)
-        return any(c["id"] in atom_ids or (c["id"] in kids and has_atoms(c["id"], seen)) for c in kids.get(branch_id, []))
-
-    empty_branches = [{"id": b["id"], "title": b["title"], "n_children": len(kids[b["id"]]), "has_atoms_below": has_atoms(b["id"], set())} for b in branches if not has_atoms(b["id"], set())]
+    short, long_ = _answer_lengths(atoms, short_chars, long_chars)
+    duplicates = _near_duplicates(atoms, dup_ratio, embed_sim)
+    bad_tags = _undeclared_tags(atoms, namespaces)
+    empty_branches = _branches_without_atoms(kb, branches, atom_ids)
     orphans = [a["id"] for a in atoms if world.parent(kb, a["id"]) is None]
     dangling_parent = [{"id": a["id"], "parent": a["parent"]} for a in atoms if a.get("parent") and world.get_atom(kb, str(a["parent"])) is None]
 
     usage = usage_from_evals(evals_dir)
-    never_used = sorted(a for a in atom_ids if not usage["in_mesa"].get(a) and not usage["cited"].get(a)) if usage["n_runs"] else []
-    most_used = sorted(({"id": a, "in_mesa": usage["in_mesa"].get(a, 0), "cited": usage["cited"].get(a, 0)} for a in atom_ids), key=lambda u: (-u["cited"], -u["in_mesa"], u["id"]))[:10] if usage["n_runs"] else []
+    never_used, most_used = _usage_ranking(usage, atom_ids)
 
     return {
         "kb": getattr(kb, "name", None),
