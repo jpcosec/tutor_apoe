@@ -7,13 +7,17 @@ Conversaciones y usuarios viven en memoria; cada conversación tiene su `Convers
 
 from __future__ import annotations
 
+import hashlib
+import os
+import re
+import secrets
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
 from typing import Any
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -29,9 +33,61 @@ GRAPH = STATIC / "graph"
 SURFACE = STATIC / "surface"
 DEFAULT_NAME = "Tutor APOS"
 
+# Identidad de la Conversación: secreto aleatorio de 128 bits (16 bytes) en una cookie
+# HttpOnly. Las conversaciones quedan ligadas a ese dueño; el `user_id` que ve el cliente
+# es solo un rótulo público derivado con hash, nunca la credencial.
+OWNER_COOKIE = "tutor_owner"
+_OWNER_RE = re.compile(r"owner-[A-Za-z0-9_-]{22}")
+DAILY_LIMIT_MESSAGE = "Has alcanzado el límite diario de mensajes. Inténtalo de nuevo mañana."
+
+
+def _new_owner_token() -> str:
+    return f"owner-{secrets.token_urlsafe(16)}"  # 16 bytes = 128 bits de entropía
+
+
+def owner_label(owner_token: str) -> str:
+    """Rótulo público del dueño (para mostrar/listar); no permite recuperar el secreto."""
+    return "user-" + hashlib.sha256(owner_token.encode()).hexdigest()[:16]
+
+
+def cors_origins() -> list[str]:
+    """Orígenes CORS extra desde TUTOR_CORS_ORIGINS (coma-separados). Por defecto ninguno:
+    solo mismo origen. Un "*" configurado se descarta a propósito."""
+    raw = os.environ.get("TUTOR_CORS_ORIGINS", "")
+    return [o.strip() for o in raw.split(",") if o.strip() and o.strip() != "*"]
+
+
+def daily_chat_limit() -> int | None:
+    """Tope diario de turnos por dueño desde TUTOR_CHAT_DAILY_LIMIT. Sin definir (o no
+    numérico/negativo) = sin tope, para no romper el uso local."""
+    raw = os.environ.get("TUTOR_CHAT_DAILY_LIMIT", "").strip()
+    if not raw:
+        return None
+    try:
+        value = int(raw)
+    except ValueError:
+        return None
+    return value if value >= 0 else None
+
+
+def daily_ip_limit(owner_limit: int | None) -> int | None:
+    """Tope diario por IP de origen: TUTOR_CHAT_DAILY_LIMIT_IP, o 10 veces el tope por
+    dueño. Cierra la vuelta de quien descarta la cookie para estrenar dueño en cada
+    petición; el margen deja conversar a varias personas detrás de una misma IP."""
+    raw = os.environ.get("TUTOR_CHAT_DAILY_LIMIT_IP", "").strip()
+    if raw:
+        try:
+            value = int(raw)
+            return value if value >= 0 else None
+        except ValueError:
+            pass
+    return None if owner_limit is None else owner_limit * 10
+
 
 class ChatRequest(BaseModel):
     message: str
+    # `user_id` se acepta por compatibilidad con clientes viejos, pero se ignora:
+    # la identidad viene de la cookie HttpOnly, nunca del cuerpo.
     user_id: str | None = None
     conversation_id: str | None = None
 
@@ -109,15 +165,50 @@ def create_app(kb_root: Path | str | None = None, model: str = "test", role: str
     app.state.kb_root = root.resolve()
     app.state.wiki = wiki.Backend()
     app.state.modules = modules.Backend()
-    app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+    origins = cors_origins()
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=bool(origins),
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "Authorization"],
+    )
+
+    @app.middleware("http")
+    async def owner_cookie(request: Request, call_next):
+        token = request.cookies.get(OWNER_COOKIE, "")
+        is_new = not _OWNER_RE.fullmatch(token or "")
+        if is_new:
+            token = _new_owner_token()
+        request.state.owner_token = token
+        response = await call_next(request)
+        if is_new:
+            proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+            response.set_cookie(
+                OWNER_COOKIE,
+                token,
+                max_age=365 * 24 * 60 * 60,
+                path="/",
+                httponly=True,
+                samesite="lax",
+                secure=request.url.scheme == "https" or proto == "https",
+            )
+        return response
 
     lock = Lock()
     chats: dict[str, Conversation] = {}
     conversations: dict[str, dict[str, Any]] = {}
     users: dict[str, list[str]] = {}
+    daily_usage: dict[tuple[str, str, str], int] = {}
+
+    def owner_of(request: Request) -> str:
+        return str(getattr(request.state, "owner_token", "") or "")
+
+    def public_conv(conv: dict[str, Any]) -> dict[str, Any]:
+        return {k: v for k, v in conv.items() if not k.startswith("_")}
 
     def summary(conv: dict[str, Any]) -> dict[str, Any]:
-        return {**{k: v for k, v in conv.items() if k != "turns"}, "turn_count": len(conv["turns"])}
+        return {**{k: v for k, v in public_conv(conv).items() if k != "turns"}, "turn_count": len(conv["turns"])}
 
     app.mount("/graph/static", StaticFiles(directory=GRAPH), name="graph-static")
     app.mount("/surface/static", StaticFiles(directory=SURFACE), name="surface-static")
@@ -256,17 +347,30 @@ def create_app(kb_root: Path | str | None = None, model: str = "test", role: str
         return {"ok": True, "kb": app.state.kb.name, "model": model, "n_atoms": len(world.list_atoms(app.state.kb)), "app_name": app_name}
 
     @app.post("/api/chat")
-    def chat(req: ChatRequest):
-        user_id = req.user_id or f"user-{uuid4()}"
+    def chat(req: ChatRequest, request: Request):
+        owner = owner_of(request)
+        user_id = owner_label(owner)  # rótulo público; la credencial es la cookie
         conversation_id = req.conversation_id or f"conv-{uuid4()}"
         with lock:
-            users.setdefault(user_id, [])
             conv = conversations.get(conversation_id)
+            if conv is not None and conv.get("_owner") != owner:
+                raise HTTPException(status_code=404, detail="conversation not found")
+            limit = daily_chat_limit()
+            ip_limit = daily_ip_limit(limit)
+            today = datetime.now(timezone.utc).date().isoformat()
+            ip = request.client.host if request.client else ""
+            keys = [(k, cap) for k, cap in ((("owner", owner, today), limit), (("ip", ip, today), ip_limit)) if cap is not None]
+            if any(daily_usage.get(k, 0) >= cap for k, cap in keys):
+                raise HTTPException(status_code=429, detail=DAILY_LIMIT_MESSAGE)
+            for k, _cap in keys:
+                daily_usage[k] = daily_usage.get(k, 0) + 1
+            users.setdefault(user_id, [])
             if conv is None:
                 now = _now()
                 conv = conversations[conversation_id] = {
                     "conversation_id": conversation_id,
                     "user_id": user_id,
+                    "_owner": owner,
                     "created_at": now,
                     "updated_at": now,
                     "title": req.message[:80],
@@ -293,22 +397,25 @@ def create_app(kb_root: Path | str | None = None, model: str = "test", role: str
         return {"user_id": user_id, "conversation_id": conversation_id, "turn": turn}
 
     @app.get("/api/conversation/{conversation_id}")
-    def conversation_detail(conversation_id: str):
+    def conversation_detail(conversation_id: str, request: Request):
         conv = conversations.get(conversation_id)
-        if not conv:
+        if not conv or conv.get("_owner") != owner_of(request):
             raise HTTPException(status_code=404, detail="conversation not found")
-        return conv
+        return public_conv(conv)
 
     @app.get("/api/user/{user_id}/conversations")
-    def user_conversations(user_id: str):
-        convs = [summary(conversations[c]) for c in users.get(user_id, [])]
+    def user_conversations(user_id: str, request: Request):
+        label = owner_label(owner_of(request))
+        if user_id not in ("me", label):
+            return {"user_id": user_id, "conversations": []}
+        convs = [summary(conversations[c]) for c in users.get(label, []) if c in conversations]
         convs.sort(key=lambda c: c["updated_at"], reverse=True)
-        return {"user_id": user_id, "conversations": convs}
+        return {"user_id": label, "conversations": convs}
 
     @app.get("/api/turn/{conversation_id}/{turn_id}")
-    def turn_detail(conversation_id: str, turn_id: str):
+    def turn_detail(conversation_id: str, turn_id: str, request: Request):
         conv = conversations.get(conversation_id)
-        if not conv:
+        if not conv or conv.get("_owner") != owner_of(request):
             raise HTTPException(status_code=404, detail="conversation not found")
         for turn in conv["turns"]:
             if turn["turn_id"] == turn_id:

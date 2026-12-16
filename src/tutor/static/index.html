@@ -107,12 +107,15 @@ const modalClose = document.getElementById('modalClose');
 const atomRegex = /\b(atom-[a-z0-9-]+)\b/g;
 marked.setOptions({gfm:true, breaks:true});
 
-let userId = localStorage.getItem('kb_chat_user_id') || `user-${crypto.randomUUID()}`;
-let conversationId = localStorage.getItem('kb_chat_conversation_id') || `conv-${crypto.randomUUID()}`;
+// La identidad es la cookie HttpOnly del servidor: este cliente no guarda ni manda
+// user_id (el rótulo que muestra viene de la respuesta) ni la conversación en localStorage.
+// Un conversation_id solo sirve junto a la cookie de su dueño.
+localStorage.removeItem('kb_chat_user_id');
+localStorage.removeItem('kb_chat_conversation_id');
+let userId = null;
+let conversationId = null;
 let turns = [];
 let selectedTurnId = null;
-localStorage.setItem('kb_chat_user_id', userId);
-localStorage.setItem('kb_chat_conversation_id', conversationId);
 
 function escapeHtml(s=''){return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');}
 function enhanceAtomRefs(html){return html.replace(atomRegex,'<a class="atom-link" data-atom="$1">$1</a>');}
@@ -123,7 +126,7 @@ function openModal(title, html){modalTitle.textContent=title;modalBody.innerHTML
 function detectProfileName(){ const stored = localStorage.getItem('kb_chat_detected_name'); if(stored) return stored; return 'Usuario anónimo'; }
 function applyLeftbarState(){ const collapsed = localStorage.getItem('kb_chat_leftbar_collapsed') === '1'; appShell.classList.toggle('left-collapsed', collapsed); leftbarToggle.textContent = collapsed ? '☰' : '✕'; }
 function toggleLeftbar(){ const collapsed = localStorage.getItem('kb_chat_leftbar_collapsed') === '1'; localStorage.setItem('kb_chat_leftbar_collapsed', collapsed ? '0' : '1'); applyLeftbarState(); }
-function updateIdentityMeta(){identityMeta.textContent=`user_id: ${userId} · conversation_id: ${conversationId}`; profileNameEl.textContent = detectProfileName(); identityPillEl.textContent = userId.slice(0,18);}
+function updateIdentityMeta(){identityMeta.textContent=`${userId||'anon'} · ${conversationId||'sin conversación'}`; profileNameEl.textContent = detectProfileName(); identityPillEl.textContent = (userId||'anon').slice(0,18);}
 
 function renderTurns(){
   messagesEl.innerHTML='';
@@ -174,7 +177,7 @@ function renderConversationList(conversations){
 async function refreshConversationList(){
   updateIdentityMeta();
   try{
-    const res = await fetch(`/api/user/${userId}/conversations`);
+    const res = await fetch(`/api/user/me/conversations`);
     if(!res.ok){ conversationsListEl.innerHTML = '<div class="empty">No se pudo cargar la lista.</div>'; return; }
     const data = await res.json();
     renderConversationList(data.conversations || []);
@@ -183,6 +186,7 @@ async function refreshConversationList(){
 
 async function loadConversation(){
   updateIdentityMeta();
+  if(!conversationId){ await refreshConversationList(); return; }
   try{
     const res = await fetch(`/api/conversation/${conversationId}`);
     if(!res.ok){ await refreshConversationList(); return; }
@@ -195,7 +199,6 @@ async function loadConversation(){
 
 async function loadConversationById(nextConversationId){
   conversationId = nextConversationId;
-  localStorage.setItem('kb_chat_conversation_id', conversationId);
   turns = [];
   selectedTurnId = null;
   renderTurns();
@@ -204,8 +207,7 @@ async function loadConversationById(nextConversationId){
 }
 
 async function startNewConversation(){
-  conversationId = `conv-${crypto.randomUUID()}`;
-  localStorage.setItem('kb_chat_conversation_id', conversationId);
+  conversationId = null;
   turns = [];
   selectedTurnId = null;
   updateIdentityMeta();
@@ -221,10 +223,10 @@ async function sendMessage(){
   turns.push({turn_id:ghostId,user_message:message,assistant_message:'_Compilando mesa y respondiendo..._',mesa:{atom_ids:[],include_tags:[],added_atom_ids:[],retained_atom_ids:[],removed_atom_ids:[]},pending:true});
   selectedTurnId=ghostId; renderTurns();
   try{
-    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,user_id:userId,conversation_id:conversationId})});
-    const data=await res.json();
+    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,...(conversationId?{conversation_id:conversationId}:{})})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok){ const detail = typeof data.detail==='string' && data.detail ? data.detail : 'No se pudo enviar el mensaje.'; turns=turns.filter(t=>t.turn_id!==ghostId); turns.push({turn_id:`err-${Date.now()}`,user_message:message,assistant_message: res.status===429 ? detail : `Error: ${detail}`,mesa:{atom_ids:[],include_tags:[],added_atom_ids:[],retained_atom_ids:[],removed_atom_ids:[]}}); renderTurns(); return; }
     userId = data.user_id; conversationId = data.conversation_id;
-    localStorage.setItem('kb_chat_user_id', userId); localStorage.setItem('kb_chat_conversation_id', conversationId);
     turns=turns.filter(t=>t.turn_id!==ghostId); turns.push(data.turn); updateIdentityMeta(); selectTurn(data.turn.turn_id); await refreshConversationList();
   }catch(err){turns=turns.filter(t=>t.turn_id!==ghostId); turns.push({turn_id:`err-${Date.now()}`,user_message:message,assistant_message:`Error: ${err.message||err}`,mesa:{atom_ids:[],include_tags:[],added_atom_ids:[],retained_atom_ids:[],removed_atom_ids:[]}}); renderTurns();}
   finally{sendBtn.disabled=false; inputEl.focus();}
