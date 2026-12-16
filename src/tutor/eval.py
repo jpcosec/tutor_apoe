@@ -1,6 +1,6 @@
 """Evaluación del tutor (su razonamiento) y de la KB (sus átomos).
 
-    tutor eval run   [--kb] [--questions benchmarks/apos_questions.yaml] [--model] [--selector auto|heuristic|jev]
+    tutor eval run   [--kb] [--questions benchmarks/apos_questions.yaml] [--model] [--selector auto|heuristic|jev|kimun]
                      [--k 8] [--limit N] [--out runs/evals/<ts>-<model>-<selector>/]
     tutor eval report  <dir>            # reimprime el resumen de una corrida
     tutor eval compare <dirA> <dirB>    # dos corridas lado a lado (heuristic vs jev, dos modelos…)
@@ -61,7 +61,7 @@ LONG_ANSWER_CHARS = 1200
 #: Títulos casi duplicados: Jaccard de palabras del título normalizado o coseno del embedding hash.
 DUP_TITLE_RATIO = 0.9
 DUP_EMBED_SIM = 0.9
-SELECTOR_MODES = ("auto", "heuristic", "jev")
+SELECTOR_MODES = ("auto", "heuristic", "jev", "kimun")
 
 CITATION_RE = re.compile(r"\[(?:KnowledgeAtom:)?(atom-[a-z0-9][a-z0-9-]*)\]")
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
@@ -257,6 +257,8 @@ def mesa_nouls(mesa: dict[str, Any]) -> dict[str, Any]:
     log_ = {e["type"]: e["detail"] for e in mesa.get("reasoning_log", []) if isinstance(e, dict)}
     selector = log_.get("selector", "heuristic")
     scores = [float(i["score"]) for i in mesa.get("items", []) if i.get("role") == "llm"]
+    if selector == "kimun":
+        return {"selector": "kimun", "max_noul": None, "min_noul": None}
     if selector != "llm" or not scores:
         return {"selector": "jev" if selector == "llm" else "heuristic", "max_noul": None, "min_noul": None}
     return {"selector": "jev", "max_noul": round(max(scores), 4), "min_noul": round(min(scores), 4)}
@@ -361,8 +363,8 @@ def _selector_env(mode: str) -> Iterator[None]:
 
 
 def resolve_selector(mode: str, k: int, *, jev_client: Any | None = None) -> tuple[Any | None, str]:
-    """`(selector, etiqueta)`: `heuristic` → None; `jev`/`auto` → `JevSelector` si Jev está disponible
-    (con `jev` se avisa si no), si no heurística."""
+    """`(selector, etiqueta)`: `heuristic` → None; `kimun` → `KimunSelector` si hay bb y legos;
+    `jev`/`auto` → `JevSelector` si Jev está disponible (con `jev` se avisa si no), si no heurística."""
     from tutor.selector_jev import API_KEY_ENV, JevSelector
 
     mode = (mode or "auto").strip().lower()
@@ -370,6 +372,13 @@ def resolve_selector(mode: str, k: int, *, jev_client: Any | None = None) -> tup
         raise ValueError(f"selector desconocido: {mode!r} (válidos: {', '.join(SELECTOR_MODES)})")
     if mode == "heuristic":
         return None, "heuristic"
+    if mode == "kimun":
+        from tutor.selector_kimun import KimunSelector, available
+
+        if not available():
+            log.warning("--selector kimun pero falta bb o `bb setup-legos`: heurística")
+            return None, "heuristic"
+        return KimunSelector(k=k), "kimun"
     selector = JevSelector(client=jev_client, k=k)
     if selector.client is None:
         if mode == "jev":
@@ -1092,7 +1101,7 @@ def render_health(report: dict[str, Any], *, limit: int = 15) -> str:
 # viven aquí, no dentro de `register_cli`.
 KbOpt = Annotated[Path | None, typer.Option("--kb", help="Raíz de la KB; por defecto TUTOR_KB o kbs/apos.")]
 ModelOpt = Annotated[str | None, typer.Option("--model", help="test | provider:model; por defecto TUTOR_MODEL o test.")]
-SelectorOpt = Annotated[str, typer.Option("--selector", help="auto | heuristic | jev.")]
+SelectorOpt = Annotated[str, typer.Option("--selector", help="auto | heuristic | jev | kimun.")]
 KOpt = Annotated[int, typer.Option("--k", help="Tamaño de la mesa.")]
 QuestionsOpt = Annotated[Path | None, typer.Option("--questions", help="YAML con `questions:`; por defecto benchmarks/apos_questions.yaml.")]
 LimitOpt = Annotated[int | None, typer.Option("--limit", help="Solo las primeras N preguntas.")]
