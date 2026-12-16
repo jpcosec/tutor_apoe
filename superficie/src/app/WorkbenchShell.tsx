@@ -5,6 +5,11 @@ import type { AssistantClient } from "../core/assistant";
 import { configPage, isConfigModel, tutorName } from "../core/wiki-index";
 import { WorkbenchAssist } from "./WorkbenchAssist";
 import { SldbProvider } from "../react/context";
+import { InternationalizationProvider, Theme } from "@astryxdesign/core";
+import esES from "@astryxdesign/core/locales/es-ES.generated.js";
+import { TEMA_PAPEL, modoDeTema } from "./tema-papel";
+import { readTheme, storeTheme, type Theme as TemaPreferencia } from "../core/theme";
+import { PackagesView } from "../workbench/PackagesView";
 import { ProsaWorkbenchView, type WorkbenchLens } from "../workbench/ProsaWorkbenchView";
 import { Spec2VizInspectorView } from "../workbench/Spec2VizInspectorView";
 import { SourceAnchoringView, isNamedSourceModel, rankSources } from "../workbench/SourceAnchoringView";
@@ -52,6 +57,16 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
   // Sube cuando el asistente escribe en el store: las vistas se vuelven a montar y releen.
   const [viewEpoch, setViewEpoch] = useState(0);
   const [paletteQuery, setPaletteQuery] = useState("");
+  // El tema Astryx (papel) sigue la preferencia guardada: auto = el sistema.
+  const [temaPreferido, setTemaPreferido] = useState<TemaPreferencia>(() => readTheme());
+  const cambiarTema = useCallback(() => {
+    setTemaPreferido((prev) => {
+      const siguiente: TemaPreferencia = prev === "auto" ? "light" : prev === "light" ? "dark" : "auto";
+      storeTheme(siguiente);
+      return siguiente;
+    });
+  }, []);
+  const rotuloTema: Record<TemaPreferencia, string> = { auto: "sistema", light: "claro", dark: "oscuro" };
   const [storeStatus, setStoreStatus] = useState<
     { kind: "loading" } | { kind: "synced" } | { kind: "error"; message: string }
   >({ kind: "loading" });
@@ -215,6 +230,9 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
     if (route.view === "diagram") {
       return { collection: "SpecDoc", id: bare(route.spec ?? specDocs[0]?.id) };
     }
+    if (route.view === "packages") {
+      return { collection: "paquetes", id: "biblioteca" };
+    }
     if (route.view === "studio") {
       return { collection: "models", id: route.model ?? activeDocItem?.model_name ?? "—" };
     }
@@ -229,7 +247,9 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
   }, [route, specDocs, sourceDocs, activeDocItem]);
 
   const contextPill =
-    route.view === "diagram"
+    route.view === "packages"
+      ? "paquetes · biblioteca de precarga"
+      : route.view === "diagram"
       ? "spec2viz · inspector de notación"
       : route.view === "source"
         ? "extracción · anclaje a fuente"
@@ -326,6 +346,8 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
   }
 
   return (
+    <InternationalizationProvider locale="es-ES" messages={{ "es-ES": esES }}>
+    <Theme theme={TEMA_PAPEL} mode={modoDeTema(temaPreferido)}>
     <SldbProvider client={client}>
       <div className="wb-shell" data-testid="sldb-workbench-shell">
         {/* Topbar Stitch (44px): breadcrumb + pill · lentes · acciones + sync + ⌘K */}
@@ -428,6 +450,38 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
               </span>
             )}
 
+            {esWiki && route.view !== "packages" && (
+              <button
+                type="button"
+                className="wb-lens-link"
+                data-testid="wiki-ir-paquetes"
+                title="Ver la biblioteca de paquetes en tabla y en tablero"
+                onClick={() => navigate({ view: "packages" })}
+              >
+                Paquetes
+              </button>
+            )}
+            {route.view === "packages" && (
+              <button
+                type="button"
+                className="wb-lens-link"
+                data-testid="paquetes-volver-configuracion"
+                title="Volver a la configuración del tutor"
+                onClick={() => navigate({ view: "workbench", lens: "lectura" })}
+              >
+                Configuración
+              </button>
+            )}
+            <button
+              type="button"
+              className="wb-lens-link"
+              data-testid="wiki-tema-toggle"
+              title="Cambiar el tema de la wiki (sistema, claro, oscuro)"
+              onClick={cambiarTema}
+            >
+              Tema: {rotuloTema[temaPreferido]}
+            </button>
+
             {!wikiLectura && <button
               type="button"
               className="wb-btn wb-mono"
@@ -486,6 +540,8 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
             onNavigateToDoc={(docId: string) => navigate({ view: "workbench", doc: docId })}
           />
         )}
+
+        {route.view === "packages" && <PackagesView key={`PackagesView-${viewEpoch}`} />}
 
         {route.view === "studio" && (
           <ModelStudioView
@@ -643,5 +699,7 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
         )}
       </div>
     </SldbProvider>
+    </Theme>
+    </InternationalizationProvider>
   );
 };

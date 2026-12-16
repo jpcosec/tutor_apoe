@@ -717,6 +717,10 @@
 .wb-ficha__input:hover { border-color: var(--wb-border); }
 .wb-ficha__input:focus-visible { outline: none; border-color: var(--wb-ink); background: var(--wb-paper); }
 .wb-ficha__input--agregar { width: 16rem; max-width: 100%; margin-left: 0; color: var(--wb-ink-muted); }
+/* Los controles Astryx de la ficha (TextInput) viven en este envoltorio, que conserva el ancho
+ * del input propio anterior y deja pasar el blur que confirma el cambio. */
+.wb-ficha__inputwrap { display: inline-block; width: 100%; max-width: 28rem; vertical-align: middle; }
+.wb-ficha__inputwrap--agregar { width: 16rem; max-width: 100%; }
 .wb-ficha__lista { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .wb-ficha__item {
   display: inline-flex;

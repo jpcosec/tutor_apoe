@@ -375,7 +375,8 @@ describe("ProsaWorkbenchView · Conectado con", () => {
     const { fake } = mount("lectura", { edges });
     await ready();
     expect(fake.getEdges).toHaveBeenCalledWith("InformeDoc:informe-1");
-    const footer = (await screen.findByText("Conectado con")).closest("footer") as HTMLElement;
+    // En lectura las conexiones viven en el panel lateral del Layout (detail-page), no en un <footer>.
+    const footer = (await screen.findByTestId("prosa-conectado")) as HTMLElement;
     expect(within(footer).getByText("Criterio renal")).toBeTruthy();
     expect(within(footer).getByText("Diagrama de flujo")).toBeTruthy();
     expect(within(footer).queryByText("Informe renal")).toBeNull();
