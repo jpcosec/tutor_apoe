@@ -42,7 +42,18 @@ export default defineConfig(({ command }) => ({
   build: {
     outDir: process.env.SUPERFICIE_OUT ?? "../src/tutor/static/wiki",
     emptyOutDir: true,
-    rollupOptions: { input: { main: "index.html" } },
+    rollupOptions: {
+      input: { main: "index.html" },
+      // Astryx y React van a chunks propios: el principal queda con el código del tutor y
+      // los chunks compartidos se cachean entre visitas (sus nombres no cambian al editar una vista).
+      output: {
+        manualChunks(id: string) {
+          if (id.includes("node_modules/@astryxdesign")) return "astryx";
+          if (id.includes("node_modules/react-dom") || id.includes("node_modules/react/") || id.includes("node_modules/scheduler")) return "react";
+          return undefined;
+        },
+      },
+    },
   },
   server: {
     proxy: {

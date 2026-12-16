@@ -30,7 +30,7 @@ import {
   VStack,
 } from "@astryxdesign/core/Layout";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { Table } from "@astryxdesign/core/Table";
+import { Table, pixel, proportional } from "@astryxdesign/core/Table";
 import type { TableColumn } from "@astryxdesign/core/Table";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import {
@@ -68,9 +68,6 @@ const styles = stylex.create({
     minWidth: "min(260px, 100%)",
     maxWidth: "320px",
   },
-  tablaScrolleable: {
-    overflowX: "auto",
-  },
   tarjetaMeta: {
     overflowWrap: "anywhere",
   },
@@ -82,6 +79,7 @@ const COLUMNAS: TableColumn<Fila>[] = [
   {
     key: "title",
     header: "Paquete",
+    width: proportional(2, { minWidth: 140 }),
     renderCell: (f) => (
       <VStack gap={0}>
         <Text weight="semibold">{f.title}</Text>
@@ -98,20 +96,23 @@ const COLUMNAS: TableColumn<Fila>[] = [
   {
     key: "etapa",
     header: "Etapa",
+    width: pixel(115),
     renderCell: (f) => <Badge label={tituloEtapa(f.etapa)} variant={varianteEtapa(f.etapa)} />,
   },
-  { key: "chunks", header: "Fragmentos", renderCell: (f) => String(f.chunks?.length ?? 0) },
+  { key: "chunks", header: "Fragmentos", width: pixel(100), renderCell: (f) => String(f.chunks?.length ?? 0) },
   {
     key: "atoms",
     header: "Átomos",
+    width: pixel(85),
     renderCell: (f) => String(f.outline?.atoms?.length ?? 0),
   },
   {
     key: "nodes",
     header: "Conceptos",
+    width: pixel(100),
     renderCell: (f) => String(f.graph?.nodes?.length ?? 0),
   },
-  { key: "revision", header: "Revisión", renderCell: (f) => String(f.revision ?? 0) },
+  { key: "revision", header: "Revisión", width: pixel(85), renderCell: (f) => String(f.revision ?? 0) },
 ];
 
 export const PackagesView: React.FC = () => {
@@ -146,7 +147,7 @@ export const PackagesView: React.FC = () => {
   return (
     <Layout
       height="fill"
-      contentWidth={1100}
+      contentWidth={1200}
       header={
         <LayoutHeader hasDivider padding={4} paddingBlockEnd={4}>
           <VStack gap={3}>
@@ -219,7 +220,7 @@ export const PackagesView: React.FC = () => {
               />
             )}
             {paquetes !== null && visibles.length > 0 && vista === "tabla" && (
-              <div {...stylex.props(styles.tablaScrolleable)}>
+              <div className="wb-paquetes-tabla">
                 <Table<Fila> data={visibles} columns={COLUMNAS} idKey="id" />
               </div>
             )}

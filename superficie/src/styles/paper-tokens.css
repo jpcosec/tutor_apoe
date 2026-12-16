@@ -879,6 +879,13 @@
 .wb-wiki-pagina { font-family: var(--wb-font-sans); font-size: 13px; color: var(--wb-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wb-topbar--wiki .wb-lens-link { font-family: var(--wb-font-sans); }
 
+/* La tabla de Paquetes: se desplaza en horizontal solo cuando no cabe (angosto);
+ * en escritorio la tabla se ajusta a las columnas y no muestra barra. */
+.wb-paquetes-tabla { overflow-x: auto; }
+@media (min-width: 721px) {
+  .wb-paquetes-tabla { overflow-x: visible; }
+}
+
 /* Ajustes del modo oscuro para las piezas que traían un color claro fijo */
 :root[data-theme="dark"] ::selection { background-color: #45433C; color: #F4F3EF; }
 :root[data-theme="dark"] ::-webkit-scrollbar-thumb { background: #605E56; }

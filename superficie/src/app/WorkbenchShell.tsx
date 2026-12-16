@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { createHttpClient, type SldbClient } from "../core/client";
 import type { GraphDocument, ModelCatalogEntry } from "../core/contract";
 import type { AssistantClient } from "../core/assistant";
@@ -10,11 +10,25 @@ import { Theme } from "@astryxdesign/core/theme";
 import esES from "@astryxdesign/core/locales/es-ES.generated.js";
 import { TEMA_PAPEL, modoDeTema } from "./tema-papel";
 import { readTheme, storeTheme, type Theme as TemaPreferencia } from "../core/theme";
-import { PackagesView } from "../workbench/PackagesView";
 import { ProsaWorkbenchView, type WorkbenchLens } from "../workbench/ProsaWorkbenchView";
-import { Spec2VizInspectorView } from "../workbench/Spec2VizInspectorView";
-import { SourceAnchoringView, isNamedSourceModel, rankSources } from "../workbench/SourceAnchoringView";
-import { ModelStudioView } from "../workbench/ModelStudioView";
+import { isNamedSourceModel, rankSources } from "../core/sources";
+
+// Las vistas que no son la lectura inicial se cargan al pedirlas: Spec2Viz, Fuente y Studio
+// arrastran diagramas y editores (CodeMirror, ProseMirror, XYFlow) que la wiki del tutor no
+// necesita para abrir; Paquetes vive tras su botón. Así el chunk principal queda liviano.
+const Spec2VizViewLazy = lazy(() =>
+  import("../workbench/Spec2VizInspectorView").then((m) => ({ default: m.Spec2VizInspectorView })),
+);
+const SourceViewLazy = lazy(() =>
+  import("../workbench/SourceAnchoringView").then((m) => ({ default: m.SourceAnchoringView })),
+);
+const StudioViewLazy = lazy(() =>
+  import("../workbench/ModelStudioView").then((m) => ({ default: m.ModelStudioView })),
+);
+const PackagesViewLazy = lazy(() =>
+  import("../workbench/PackagesView").then((m) => ({ default: m.PackagesView })),
+);
+const cargandoVista = <div style={{ padding: 32, color: "var(--wb-ink-muted)" }}>Cargando la vista…</div>;
 import {
   formatWorkbenchHash,
   parseWorkbenchHash,
@@ -515,7 +529,7 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
         )}
 
         {route.view === "diagram" && (
-          <Spec2VizInspectorView
+          <Suspense fallback={cargandoVista}><Spec2VizViewLazy
             key={`Spec2VizInspectorView-${viewEpoch}`}
             client={client}
             documents={documents}
@@ -527,11 +541,11 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
             onNavigateToSource={(sourceDocId: string) =>
               navigate({ view: "source", doc: sourceDocId })
             }
-          />
+          /></Suspense>
         )}
 
         {route.view === "source" && (
-          <SourceAnchoringView
+          <Suspense fallback={cargandoVista}><SourceViewLazy
             key={`SourceAnchoringView-${viewEpoch}`}
             client={client}
             documents={documents}
@@ -539,20 +553,24 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
             onSelectSource={(sourceId: string) => navigate({ view: "source", doc: sourceId })}
             onDocumentsMutated={refreshStore}
             onNavigateToDoc={(docId: string) => navigate({ view: "workbench", doc: docId })}
-          />
+          /></Suspense>
         )}
 
-        {route.view === "packages" && <PackagesView key={`PackagesView-${viewEpoch}`} />}
+        {route.view === "packages" && (
+          <Suspense fallback={cargandoVista}>
+            <PackagesViewLazy key={`PackagesView-${viewEpoch}`} />
+          </Suspense>
+        )}
 
         {route.view === "studio" && (
-          <ModelStudioView
+          <Suspense fallback={cargandoVista}><StudioViewLazy
             key={`ModelStudioView-${viewEpoch}`}
             client={client}
             documents={documents}
             activeModelName={route.model ?? activeDocItem?.model_name ?? null}
             onSelectModel={(modelName: string) => navigate({ view: "studio", model: modelName })}
             onModelsMutated={refreshStore}
-          />
+          /></Suspense>
         )}
 
         {/* El asistente y el recorrido son del taller de sldb (`vite dev`): en la wiki del tutor no hay quién los atienda. */}
