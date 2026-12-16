@@ -546,6 +546,41 @@ def upsert_atom(kb_id: str, atom: dict[str, Any], root: Path | str | None = None
     return {**result, "created": existing is None, "declared_namespaces": declared}
 
 
+def _check_branch_parent(writer: KbWriter, kb_id: str, branch_id: str, parent: str | None, existing: Any) -> Any:
+    """Valida el lugar de la rama en la jerarquía y devuelve el documento del parent (None en la raíz):
+    el id no puede ser de otro modelo, solo la raíz va sin parent, y el parent es una rama existente
+    que no desciende de ella (sin ciclos)."""
+    if existing is not None and existing.model != world.BRANCH_MODEL:
+        raise AuthoringError(f"{branch_id!r} ya existe como {existing.model}", "usa otro id o upsert_atom")
+    if parent is None and not (existing is not None and existing.payload.get("parent") is None):
+        raise AuthoringError("la rama necesita parent", f"usa la rama raíz branch-{kb_id} o una de list_branches")
+    if parent == branch_id:
+        raise AuthoringError("una rama no puede ser su propio parent", "elige otra rama")
+    if parent is None:
+        return None
+    parent_doc = writer.require(parent, "parent (rama)")
+    if parent_doc.model != world.BRANCH_MODEL:
+        raise AuthoringError(f"el parent de una rama debe ser una rama; {parent!r} es {parent_doc.model}", "usa list_branches")
+    if _descends_from(writer, parent, branch_id):
+        raise AuthoringError(f"{parent!r} desciende de {branch_id!r}: haría un ciclo", "elige otra rama")
+    return parent_doc
+
+
+def _branch_payload(kb_id: str, branch_id: str, title: str, parent: str | None, data: dict[str, Any], existing: Any) -> dict[str, Any]:
+    """El payload de un `BranchNode`: tags por defecto de sistema y nodo, la cobertura que ya tenía
+    (la recalcula el build) y textos por defecto si no vienen."""
+    tags = [str(t).strip() for t in data.get("tags") or [f"system:{kb_id}", "node:branch"] if str(t).strip()]
+    return {
+        "id": branch_id,
+        "title": title,
+        "tags": tags,
+        "parent": parent,
+        "coverage": existing.payload.get("coverage") if existing is not None else None,
+        "description": demote_headings(str(data.get("summary") or data.get("description") or "")) or f"Rama «{title}».",
+        "provenance": demote_headings(str(data.get("provenance") or "")) or "Rama creada a mano; su cobertura se calcula al construir la KB.",
+    }
+
+
 def upsert_branch(kb_id: str, branch: dict[str, Any], root: Path | str | None = None) -> dict[str, Any]:
     """Crea o actualiza un `BranchNode`: `{id?, title, parent, summary, tags?}`. Sin `id` lo deriva del
     título (`branch-<slug>`); `parent` debe ser una rama existente (None solo para la raíz)."""
@@ -560,31 +595,10 @@ def upsert_branch(kb_id: str, branch: dict[str, Any], root: Path | str | None = 
     _check_identifier(branch_id, "id de la rama")
     parent = str(data.get("parent") or "").strip() or None
     existing = writer.find(branch_id)
-    if existing is not None and existing.model != world.BRANCH_MODEL:
-        raise AuthoringError(f"{branch_id!r} ya existe como {existing.model}", "usa otro id o upsert_atom")
-    if parent is None and not (existing is not None and existing.payload.get("parent") is None):
-        raise AuthoringError("la rama necesita parent", f"usa la rama raíz branch-{kb_id} o una de list_branches")
-    if parent == branch_id:
-        raise AuthoringError("una rama no puede ser su propio parent", "elige otra rama")
-    parent_doc = None
-    if parent is not None:
-        parent_doc = writer.require(parent, "parent (rama)")
-        if parent_doc.model != world.BRANCH_MODEL:
-            raise AuthoringError(f"el parent de una rama debe ser una rama; {parent!r} es {parent_doc.model}", "usa list_branches")
-        if _descends_from(writer, parent, branch_id):
-            raise AuthoringError(f"{parent!r} desciende de {branch_id!r}: haría un ciclo", "elige otra rama")
-    tags = [str(t).strip() for t in data.get("tags") or [f"system:{kb_id}", "node:branch"] if str(t).strip()]
-    payload = {
-        "id": branch_id,
-        "title": title,
-        "tags": tags,
-        "parent": parent,
-        "coverage": existing.payload.get("coverage") if existing is not None else None,
-        "description": demote_headings(str(data.get("summary") or data.get("description") or "")) or f"Rama «{title}».",
-        "provenance": demote_headings(str(data.get("provenance") or "")) or "Rama creada a mano; su cobertura se calcula al construir la KB.",
-    }
+    parent_doc = _check_branch_parent(writer, kb_id, branch_id, parent, existing)
+    payload = _branch_payload(kb_id, branch_id, title, parent, data, existing)
     _validate(BranchNode, payload, "rama")
-    declared = _ensure_namespaces(writer, tags, branch_id)
+    declared = _ensure_namespaces(writer, payload["tags"], branch_id)
     writer.write(kb_build.Doc(world.BRANCH_MODEL, existing.path if existing else f"{FOLDERS['BranchNode']}/{branch_id}.md", payload, name=branch_id))
     if parent_doc is not None:
         _set_parent(writer, world.BRANCH_MODEL, branch_id, parent_doc)

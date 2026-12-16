@@ -141,6 +141,34 @@ def test_branch_rules(root: Path) -> None:
         authoring.delete_atom(KB, "branch-conceptos", root=root)
 
 
+def test_branch_errores_de_uso(root: Path) -> None:
+    """Cada error de uso de `upsert_branch`, con su mensaje: sin título, sin parent, parent a sí
+    misma, parent inexistente, y un id que ya existe como otro modelo."""
+    with pytest.raises(AuthoringError, match="necesita title"):
+        authoring.upsert_branch(KB, {"title": "  ", "parent": ROOT_BRANCH}, root=root)
+    with pytest.raises(AuthoringError, match="necesita parent"):
+        authoring.upsert_branch(KB, {"title": "Sin padre"}, root=root)
+    with pytest.raises(AuthoringError, match="su propio parent"):
+        authoring.upsert_branch(KB, {"id": "branch-yo", "title": "Yo", "parent": "branch-yo"}, root=root)
+    with pytest.raises(AuthoringError):
+        authoring.upsert_branch(KB, {"title": "Huérfana", "parent": "branch-no-existe"}, root=root)
+    atom = authoring.upsert_atom(KB, _atom("Átomo con id tomado"), root=root)
+    with pytest.raises(AuthoringError, match="ya existe como"):
+        authoring.upsert_branch(KB, {"id": atom["id"], "title": "Choque", "parent": ROOT_BRANCH}, root=root)
+
+
+def test_branch_actualiza_sin_perder_cobertura_ni_tags(root: Path) -> None:
+    """Actualizar una rama conserva su id y su parent, y reporta `created` en False; sin tags,
+    pone los de sistema y nodo; la raíz se puede reescribir sin parent."""
+    first = authoring.upsert_branch(KB, {"title": "Para actualizar", "parent": ROOT_BRANCH}, root=root)
+    assert first["created"] is True
+    again = authoring.upsert_branch(KB, {"id": first["id"], "title": "Para actualizar", "parent": ROOT_BRANCH, "summary": "Nuevo texto"}, root=root)
+    assert again["created"] is False and again["id"] == first["id"]
+    assert set(again["tags"]) >= {f"system:{KB}", "node:branch"}
+    raiz = authoring.upsert_branch(KB, {"id": ROOT_BRANCH, "title": "Raíz"}, root=root)
+    assert raiz["created"] is False
+
+
 def test_upsert_agent(root: Path) -> None:
     agent = authoring.upsert_agent(KB, "evaluador", "Eres un evaluador.", "Califica con rúbrica.", "Evaluador demo", root=root)
     assert agent["id"] == f"agent-evaluador-{KB}" and agent["framing"] == "Eres un evaluador."
