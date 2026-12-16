@@ -314,6 +314,7 @@ include:
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261018-130325-suggestion-migraci-n-deskops-atoms-sin-five-wh-one-plus-impiden-stores-check.md
+  - desk/inbox/20261215-211723-alert-correcci-n-isa-no-es-builtin-en-declaraciones-usar-rdf-type.md
 - model: PillDoc
   paths:
   - desk/contexts/pill-guardrail-kb-agent-packaging.md
