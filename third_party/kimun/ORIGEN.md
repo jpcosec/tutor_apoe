@@ -36,8 +36,9 @@ Se obtiene así:
 - Build local desde el checkout de Kimun: `cargo build --release` en
   `pods/treesitter/` (tarea `bb pod` de ese repo); en esta máquina quedó en
   `/mnt/ssd/proyectos/upla/deps/kimun/pods/treesitter/target/release/pod-kimun-treesitter`
-  y se usa con `KIMUN_POD=<esa ruta>` (la tarea `bb kimun` de este repo lo
-  toma de ahí si no hay `KIMUN_POD` ni caché).
+  y se usa con `KIMUN_POD=<esa ruta>` (la tarea `bb kimun` de este repo también
+  prueba `$KIMUN_SRC/pods/…` y `../../deps/kimun/pods/…` / `../../../deps/kimun/pods/…`
+  relativos a este checkout si no hay `KIMUN_POD` ni caché).
 
 Sin pod, Kimun no lee Markdown (`:markdown/parser-unavailable`) y
 `declare generate`/`search` no ven los átomos.
@@ -45,7 +46,7 @@ Sin pod, Kimun no lee Markdown (`:markdown/parser-unavailable`) y
 ## Actualizar el pin
 
 Desde la raíz de este repo (el origen es un directorio con Kimun limpio,
-argumento o `KIMUN_SRC`, por defecto `/mnt/ssd/proyectos/upla/deps/kimun`):
+argumento o `KIMUN_SRC`, por defecto `../kimun`):
 
 ```bash
 git -C /mnt/ssd/proyectos/upla/deps/kimun archive --prefix=kimun-<sha-corto>/ <sha> | tar -x -C /tmp

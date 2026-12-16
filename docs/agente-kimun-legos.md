@@ -9,28 +9,27 @@ búsqueda de kimun (`search-terms`, K6) filtrada a
 `apos.onto/KnowledgeAtom`. Es solo lectura: sin `knowledge-write`, sin
 `can-write` y sin piezas `fs-*`.
 
-## Dependencias: kimun vendorizado, legos por ruta local
+## Dependencias: kimun y legos vendorizados
 
 - **kimun** va vendorizado en `third_party/kimun/` (pin en su `ORIGEN.md`;
-  `bb vendor-update [DIR]` lo refresca desde un origen limpio). `bb.edn` y
-  `deps.edn` lo referencian con ruta relativa. El pod tree-sitter compilado
-  no se versiona: ver `third_party/kimun/ORIGEN.md` (`$KIMUN_POD`, caché
-  `~/.kimun/pods/…` con `kimun pod install`, o build local en el checkout).
-- **legos** es privado y este repo es público: **no** se vendoriza. Se usa
-  como librería Clojure (`legos.<componente>.interface`) por una ruta local
-  configurable, en este orden: variable `LEGOS_ROOT`, else el archivo no
-  versionado `.legos-root` (una línea con la ruta), else el default
-  `/mnt/ssd/proyectos/upla/deps/legos`. `deps.edn` trae ese default en su
-  alias `:legos` (para editores/JVM); las tareas `bb` resuelven la ruta en
-  tiempo de ejecución y pueden correr contra otro checkout sin tocar
-  archivos versionados.
+  `bb vendor-update [DIR]` lo refresca desde un origen limpio). **legos**
+  va vendorizado en `third_party/legos/` (pin en su `ORIGEN.md`; `bb
+  vendor-update-legos [DIR]` lo refresca; sin `runs/`, sin `.env` y sin el
+  kimun que legos tenía vendorizado adentro: usa el kimun vendorizado de
+  este repo). `bb.edn` y `deps.edn` referencian ambas con rutas relativas
+  a `third_party/`. El pod tree-sitter compilado no se versiona: ver
+  `third_party/kimun/ORIGEN.md` (`$KIMUN_POD`, caché `~/.kimun/pods/…` con
+  `kimun pod install`, o build local en el checkout).
+- Para desarrollar contra un checkout externo de legos, las tareas `bb`
+  aceptan `LEGOS_ROOT` (default `third_party/legos`) y `deps.edn` se puede
+  anteponer con `-Sdeps`; no hace falta tocar archivos versionados.
 
-## Preparación local (una vez, o al mover legos)
+## Preparación local (una vez, o al actualizar el pin de legos)
 
 ```bash
-bb setup-legos    # espeja las piezas de legos que usa el agente, enlaza
-                  # kimun/packages/legos y kimun/machine.clj, y genera
-                  # kimun.lock.edn (no versionado)
+bb setup-legos    # espeja las piezas de legos que usa el agente desde
+                  # third_party/legos, enlaza kimun/packages/legos y
+                  # kimun/machine.clj, y regenera kimun.lock.edn (versionado)
 bb check-agent    # sin modelo: mundo + registry + apos-explore + knowledge-read
 bb test-apos-explore
 ```
@@ -38,17 +37,18 @@ bb test-apos-explore
 Dos cosas que conviene saber del espejo local:
 
 - `bb setup-legos` espeja `components/{knowledge-read,decide,goal-verify,explain-compose}`
-  por **hardlinks** desde legos (si el filesystem no los permite, copiar
-  cambiando `cp -al` por `cp -a`). No alcanza un symlink: el grafo de kimun
-  no desciende directorios enlazados, y tampoco lee rutas gitignoreadas
-  (los SelfDoc de las piezas llegarían invisibles y el registry falla L17).
-  Por eso esas rutas **no** están en `.gitignore`: el espejo queda como
-  untracked local. **Nunca commitear `components/<piezas de legos>`**:
-  legos es privado; al commitear, agregar solo `components/apos-explore/`
-  (y nunca `git add -A`).
-- `kimun.lock.edn` se genera (no se versiona) porque las rutas de legos son
-  locales a cada máquina; pinnea las 4 piezas de legos, `legos/onto`,
-  `legos/docs` y la pieza propia `legos.lego/apos-explore`.
+  por **hardlinks** desde `third_party/legos` (si el filesystem no los
+  permite, copiar cambiando `cp -al` por `cp -a`). No alcanza un symlink:
+  el grafo de kimun no desciende directorios enlazados, y tampoco lee
+  rutas gitignoreadas (los SelfDoc de las piezas llegarían invisibles y el
+  registry falla L17). Por eso esas rutas **no** están en `.gitignore`: el
+  espejo queda como untracked local y la copia versionada es
+  `third_party/legos`. **Nunca commitear el espejo** (duplicaría legos):
+  al commitear, agregar solo `components/apos-explore/` (y nunca
+  `git add -A`).
+- `kimun.lock.edn` sí se versiona: pinnea, con rutas relativas dentro del
+  repo, las 4 piezas de legos que usa el agente, `legos/onto`, `legos/docs`
+  y la pieza propia `legos.lego/apos-explore`.
 
 ## Comandos
 

@@ -6,7 +6,7 @@
 {:aliases
  {:dev {:extra-paths ["development/src" "kimun/packages/legos/cli/src"]
         :extra-deps {org.clojure/clojure {:mvn/version "1.12.8"}
-                     kimun/kimun {:local/root "third_party/kimun"}
+                     kimun/kimun {:local/root "../kimun"}
                      poly/agent {:local/root "components/agent"}
                      poly/contracts {:local/root "components/contracts"}
                      poly/drivers {:local/root "components/drivers"}
