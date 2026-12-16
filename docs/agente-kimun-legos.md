@@ -56,6 +56,7 @@ Dos cosas que conviene saber del espejo local:
 bb generate-check                       # kimun declare generate --check (315/315)
 bb pkg                                  # kimun pkg check (con setup-legos hecho)
 bb kimun search encapsulation --class apos.onto/KnowledgeAtom --k 3
+bb kimun search --eval benchmarks/apos_questions.yaml --k 5 --class apos.onto/KnowledgeAtom   # recuperación sin modelo
 bb eval --provider deepseek --model deepseek-flash --tasks kimun/eval/tasks.edn   # eval completa (28 tareas)
 ```
 
@@ -67,6 +68,14 @@ citas. El modelo se elige por la clave disponible: orden de
 env/`.env`/`~/.pi/agent/auth.json`; en robocop2 la única disponible es
 deepseek, de ahí `--provider deepseek --model deepseek-flash`.
 Los records de cada corrida quedan en `runs/records/` (gitignoreado).
+
+La recuperación sola (sin modelo) se mide con `kimun search --eval` sobre los mismos
+YAML de `benchmarks/`: devuelve por pregunta el rank del primer átomo esperado y un
+agregado `{n hit-at-1 hit-at-k mrr tag-hit-at-k}`. Con kimun `167ff861`, k=5:
+principal n=20 → 0,80 / 1,00 / MRR 0,885; difíciles con átomo esperado n=6 →
+0,67 / 0,83 / MRR 0,77 (las 2 fuera de cobertura se reportan con su score máximo).
+Como referencia, el selector Python actual (`benchmarks/results.json`): heurístico
+0,45 / 0,80 / 0,58 y embeddings 0,75 / 0,85 / 0,79 en el principal.
 
 ## Límites conocidos
 
