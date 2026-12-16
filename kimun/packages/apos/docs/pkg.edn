@@ -1,0 +1,1 @@
+{:id apos/docs, :ring 3, :version "0.1.0", :iri "urn:kimun:pkg:apos:docs:", :default-prefix "apos", :requires {apos/onto "0.1.0", vocab/dcterms "1.0.0"}, :provides {:projections [apos.docs/KnowledgeAtomDoc apos.docs/BranchDoc]}, :entry "src/apos/docs.clj", :sha256 "53ac59fa839015dbcbf2e6468b706c274952b9631b4b80b318e9d5ea28de7930"}

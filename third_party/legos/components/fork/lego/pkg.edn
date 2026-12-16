@@ -1,0 +1,1 @@
+{:id legos.lego/fork, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "fork.clj", :sha256 "c8b11868486d35cf67efb2c969c3b09be79b7197d1a01ee193ff6ea7b41c7a0e"}

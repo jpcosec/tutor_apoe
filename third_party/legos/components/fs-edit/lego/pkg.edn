@@ -1,0 +1,1 @@
+{:id legos.lego/fs-edit, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "fs-edit.clj", :sha256 "ae67de254873329bfc91ce630793f52187509234aa857030f8e595fce80a5c52"}

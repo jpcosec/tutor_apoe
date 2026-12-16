@@ -1,0 +1,1 @@
+{:id legos.lego/decide, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "decide.clj", :sha256 "5c0425c35f5e0cb4e7078e2a45ba8774d7a3cb210b912580d08a170d968e74db"}

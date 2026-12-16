@@ -1,0 +1,18 @@
+{:ring 1,
+ :source-sha256
+ "cd314dbeebfd4fe1840fdddfc3873b4e813a06d8fae80b1e442e2bb918ef3dd8",
+ :source "resources/kimun/vocab/sources/vann.rdf",
+ :requires
+ #:vocab{dcterms "1.0.0",
+         foaf "1.0.0",
+         owl "1.0.0",
+         rdf "1.0.0",
+         rdfs "1.0.0"},
+ :id vocab/vann,
+ :iri "http://purl.org/vocab/vann/",
+ :entry "kimun/vocab/vann.clj",
+ :provides {:ontologies [vocab/vann]},
+ :sha256
+ "9ae11b335c52d8cbe22e25dda9c3addfec1fa20d75b0eca6aa37d770395248b4",
+ :default-prefix "vann",
+ :version "1.0.0"}

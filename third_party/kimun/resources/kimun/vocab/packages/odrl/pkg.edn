@@ -1,0 +1,20 @@
+{:ring 1,
+ :source-sha256
+ "7895765e80d86d1d0349d945a28b8a2479f03169572345080a5b3e561ef31457",
+ :source "resources/kimun/vocab/sources/odrl.ttl",
+ :requires
+ #:vocab{dcterms "1.0.0",
+         foaf "1.0.0",
+         owl "1.0.0",
+         rdf "1.0.0",
+         rdfs "1.0.0",
+         skos "1.0.0",
+         vcard "1.0.0"},
+ :id vocab/odrl,
+ :iri "http://www.w3.org/ns/odrl/2/",
+ :entry "kimun/vocab/odrl.clj",
+ :provides {:ontologies [vocab/odrl]},
+ :sha256
+ "938007e5bb99ba115adeec13061674d3e66622b07711c5de9b6e5e62f311c556",
+ :default-prefix "odrl",
+ :version "1.0.0"}

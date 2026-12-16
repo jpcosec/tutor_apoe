@@ -1,0 +1,13 @@
+;; kimun notation (docs/v2/drafts/diseno-vistas-y-grafo.md §3.3): a mind map of a view.
+;; One root, the focus of the view (the resolver flattens `root: true` onto it), and every other
+;; node a topic; every relation is a line without arrowheads. The layout is a tree that grows to
+;; the right from the root (`layout.root` names it when the view has a focus).
+{:name "mindmap"
+ :projection {:rules "notation-contract §4-§6 con la notación mindmap" :conserves :part}
+ :title "Mind map"
+ :diagram_type "mindmap"
+ :level "both"
+ :layout {:kind "tree" :direction "LR"}
+ :glyphs [{:id "root" :title "Root" :model "Node" :where "has(root)" :shape "rounded-box" :label "{title}" :label_style "bold" :function "root"}
+          {:id "topic" :title "Topic" :model "Node" :shape "rounded-box" :label "{title}" :function "topic"}]
+ :links [{:id "branch" :title "Branch" :relation "*" :draw "line" :line "solid" :source_end "none" :target_end "none" :label ""}]}

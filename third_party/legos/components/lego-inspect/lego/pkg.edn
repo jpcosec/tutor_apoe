@@ -1,0 +1,1 @@
+{:id legos.lego/lego-inspect, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "lego-inspect.clj", :sha256 "285b2e24923a7597214afb2913b28301a69cac7e2cf843105a9ba1f8073dd63e"}

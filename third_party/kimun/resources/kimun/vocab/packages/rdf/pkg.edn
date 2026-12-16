@@ -1,0 +1,13 @@
+{:ring 1,
+ :source-sha256
+ "93d52b1a5824c7dd6504ca79c16205c0b740a0ba68b7a14952780f52561186a2",
+ :source "resources/kimun/vocab/sources/rdf.ttl",
+ :requires #:vocab{dc "1.0.0", owl "1.0.0", rdfs "1.0.0"},
+ :id vocab/rdf,
+ :iri "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+ :entry "kimun/vocab/rdf.clj",
+ :provides {:ontologies [vocab/rdf]},
+ :sha256
+ "d7207037c56a95be4cddc9b7f247b883a0a0e37dca782cd8599592aa6ccd3877",
+ :default-prefix "rdf",
+ :version "1.0.0"}

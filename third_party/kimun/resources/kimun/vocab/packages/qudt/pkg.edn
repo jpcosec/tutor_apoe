@@ -1,0 +1,19 @@
+{:ring 1,
+ :source-sha256
+ "805acda0ba422de7f9d35c02bc87e065834794a7ad7478fab07bbbb6daf0bf30",
+ :source "resources/kimun/vocab/sources/qudt.ttl",
+ :requires
+ #:vocab{dcterms "1.0.0",
+         owl "1.0.0",
+         prov "1.0.0",
+         rdf "1.0.0",
+         rdfs "1.0.0",
+         skos "1.0.0"},
+ :id vocab/qudt,
+ :iri "http://qudt.org/schema/qudt/",
+ :entry "kimun/vocab/qudt.clj",
+ :provides {:ontologies [vocab/qudt]},
+ :sha256
+ "e301b3c3023c3d13fac58bebd25f8418e94e8b7fb3c37b1b545133b789945922",
+ :default-prefix "qudt",
+ :version "1.0.0"}

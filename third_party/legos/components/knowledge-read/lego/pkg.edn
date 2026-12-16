@@ -1,0 +1,1 @@
+{:id legos.lego/knowledge-read, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "knowledge-read.clj", :sha256 "121b44f5d5691f74c187a121d41c1df0f2efb68c50f77c3fe4e42457ba9c1783"}

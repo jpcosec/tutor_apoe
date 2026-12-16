@@ -1,0 +1,79 @@
+# El tutor como proyecto kimun con su agente sobre legos
+
+El tutor es un proyecto kimun (`kimun/packages/apos/{onto,docs}`, que genera
+`kbs/apos-kimun/` desde `desk/atoms/`) y declara su agente en este repo:
+`agent.tutor-apos` en `kimun/agents.clj`, compuesto con piezas de legos
+(`decide`, `knowledge-read`, `goal-verify`, `explain-compose`) y la pieza
+propia `piece.apos-explore` (`components/apos-explore/`), que explora con la
+búsqueda de kimun (`search-terms`, K6) filtrada a
+`apos.onto/KnowledgeAtom`. Es solo lectura: sin `knowledge-write`, sin
+`can-write` y sin piezas `fs-*`.
+
+## Dependencias: kimun y legos vendorizados
+
+- **kimun** va vendorizado en `third_party/kimun/` (pin en su `ORIGEN.md`;
+  `bb vendor-update [DIR]` lo refresca desde un origen limpio). **legos**
+  va vendorizado en `third_party/legos/` (pin en su `ORIGEN.md`; `bb
+  vendor-update-legos [DIR]` lo refresca; sin `runs/`, sin `.env` y sin el
+  kimun que legos tenía vendorizado adentro: usa el kimun vendorizado de
+  este repo). `bb.edn` y `deps.edn` referencian ambas con rutas relativas
+  a `third_party/`. El pod tree-sitter compilado no se versiona: ver
+  `third_party/kimun/ORIGEN.md` (`$KIMUN_POD`, caché `~/.kimun/pods/…` con
+  `kimun pod install`, o build local en el checkout).
+- Para desarrollar contra un checkout externo de legos, las tareas `bb`
+  aceptan `LEGOS_ROOT` (default `third_party/legos`) y `deps.edn` se puede
+  anteponer con `-Sdeps`; no hace falta tocar archivos versionados.
+
+## Preparación local (una vez, o al actualizar el pin de legos)
+
+```bash
+bb setup-legos    # espeja las piezas de legos que usa el agente desde
+                  # third_party/legos, enlaza kimun/packages/legos y
+                  # kimun/machine.clj, y regenera kimun.lock.edn (versionado)
+bb check-agent    # sin modelo: mundo + registry + apos-explore + knowledge-read
+bb test-apos-explore
+```
+
+Dos cosas que conviene saber del espejo local:
+
+- `bb setup-legos` espeja `components/{knowledge-read,decide,goal-verify,explain-compose}`
+  por **hardlinks** desde `third_party/legos` (si el filesystem no los
+  permite, copiar cambiando `cp -al` por `cp -a`). No alcanza un symlink:
+  el grafo de kimun no desciende directorios enlazados, y tampoco lee
+  rutas gitignoreadas (los SelfDoc de las piezas llegarían invisibles y el
+  registry falla L17). Por eso esas rutas **no** están en `.gitignore`: el
+  espejo queda como untracked local y la copia versionada es
+  `third_party/legos`. **Nunca commitear el espejo** (duplicaría legos):
+  al commitear, agregar solo `components/apos-explore/` (y nunca
+  `git add -A`).
+- `kimun.lock.edn` sí se versiona: pinnea, con rutas relativas dentro del
+  repo, las 4 piezas de legos que usa el agente, `legos/onto`, `legos/docs`
+  y la pieza propia `legos.lego/apos-explore`.
+
+## Comandos
+
+```bash
+bb generate-check                       # kimun declare generate --check (315/315)
+bb pkg                                  # kimun pkg check (con setup-legos hecho)
+bb kimun search encapsulation --class apos.onto/KnowledgeAtom --k 3
+bb eval --provider deepseek --model deepseek-flash --tasks kimun/eval/tasks.edn   # eval completa (28 tareas)
+```
+
+La eval vive en `kimun/eval/tasks.edn` (portada de
+`benchmarks/apos_questions{,_hard}.yaml`): en cobertura exige citas leídas
+(`cited_and_read`); fuera de cobertura (h07/h08) exige abstención sin
+citas. El modelo se elige por la clave disponible: orden de
+`legos.providers` (`anthropic`, `openrouter`, `google`, `deepseek`) contra
+env/`.env`/`~/.pi/agent/auth.json`; en robocop2 la única disponible es
+deepseek, de ahí `--provider deepseek --model deepseek-flash`.
+Los records de cada corrida quedan en `runs/records/` (gitignoreado).
+
+## Límites conocidos
+
+- La raíz del mundo es este repo: `can-read "own"` abre también las
+  declaraciones de legos cargadas en el grafo, no solo APOS (la proyección
+  por clase de la KB Python no tiene equivalente en legos todavía). La
+  pieza `apos-explore` sí filtra por clase.
+- `expected_tags` y las métricas hit@k/MRR/medida de groundedness no son
+  nativas de la eval de legos: se derivan offline desde los records contra
+  los YAML de `benchmarks/`.

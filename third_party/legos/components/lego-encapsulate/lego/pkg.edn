@@ -1,0 +1,1 @@
+{:id legos.lego/lego-encapsulate, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "lego-encapsulate.clj", :sha256 "faa2698471f088094f07c5aa5af599d5dd73e8c021cf969442e7f0663c24c97e"}

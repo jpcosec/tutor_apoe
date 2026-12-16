@@ -1,0 +1,15 @@
+;; kimun notation (docs/v2/drafts/diseno-vistas-y-grafo.md §3.3): the dotted hierarchy of a view.
+;; The `:parent` of each node and group of the view becomes containment (`contains`, draw nest);
+;; groups (hierarchy levels that are not nodes) are drawn as containers, as is every node that
+;; contains another. Other relations are lines labelled with their name. Layout: tree, top-down.
+{:name "hierarchy"
+ :projection {:rules "notation-contract §4-§6 con la notación hierarchy" :conserves :part}
+ :title "Hierarchy"
+ :diagram_type "hierarchy"
+ :level "types"
+ :layout {:kind "tree" :direction "TB"}
+ :glyphs [{:id "group" :title "Hierarchy level" :model "Node" :where "kind = \"group\"" :shape "rounded-container" :label "{title}" :label_style "italic" :function "group"}
+          {:id "container" :title "Container" :model "Node" :where "nonempty(contains)" :shape "rounded-container" :label "{title}" :function "container"}
+          {:id "node" :title "Node" :model "Node" :shape "rounded-box" :label "{title}" :function "node"}]
+ :links [{:id "contains" :title "Contains" :relation "contains" :draw "nest"}
+         {:id "relation" :title "Relation" :relation "*" :draw "line" :line "solid" :target_end "open-arrow" :label "{relation_type}"}]}

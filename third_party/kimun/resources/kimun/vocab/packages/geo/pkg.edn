@@ -1,0 +1,18 @@
+{:ring 1,
+ :source-sha256
+ "4b835ce5469f0cbef201fbbddc366c15c98f83d101002b5cd896bcea671af9fb",
+ :source "resources/kimun/vocab/sources/geo.rdf",
+ :requires
+ #:vocab{dc "1.0.0",
+         owl "1.0.0",
+         rdf "1.0.0",
+         rdfs "1.0.0",
+         skos "1.0.0"},
+ :id vocab/geo,
+ :iri "http://www.opengis.net/ont/geosparql#",
+ :entry "kimun/vocab/geo.clj",
+ :provides {:ontologies [vocab/geo]},
+ :sha256
+ "b6bd12091af08971adff75431a3b6c01bcc7d17369c56a9228050876c686097c",
+ :default-prefix "geo",
+ :version "1.0.0"}

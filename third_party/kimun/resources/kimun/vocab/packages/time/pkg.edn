@@ -1,0 +1,18 @@
+{:ring 1,
+ :source-sha256
+ "251bd6970b0d7a5efa97ff681afe81a297df85deab3d860fa4f8eeba72d8f16c",
+ :source "resources/kimun/vocab/sources/time.ttl",
+ :requires
+ #:vocab{dcterms "1.0.0",
+         owl "1.0.0",
+         rdf "1.0.0",
+         rdfs "1.0.0",
+         skos "1.0.0"},
+ :id vocab/time,
+ :iri "http://www.w3.org/2006/time#",
+ :entry "kimun/vocab/time.clj",
+ :provides {:ontologies [vocab/time]},
+ :sha256
+ "9a232d47cfce197abb51d2355d9494e767f8d3e7428a8439264fb04b4e8ddd15",
+ :default-prefix "time",
+ :version "1.0.0"}

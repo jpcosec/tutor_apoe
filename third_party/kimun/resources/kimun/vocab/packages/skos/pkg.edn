@@ -1,0 +1,14 @@
+{:ring 1,
+ :source-sha256
+ "e79633b8d0564816cee8a99f5c9acf9a0e6fc7257c7209acd684ecad53a89dd6",
+ :source "resources/kimun/vocab/sources/skos.rdf",
+ :requires
+ #:vocab{dcterms "1.0.0", owl "1.0.0", rdf "1.0.0", rdfs "1.0.0"},
+ :id vocab/skos,
+ :iri "http://www.w3.org/2004/02/skos/core#",
+ :entry "kimun/vocab/skos.clj",
+ :provides {:ontologies [vocab/skos]},
+ :sha256
+ "1b991f28e9902970d14aad48094f81e285dd1b9dd776cb1c7e186fff65e6a58e",
+ :default-prefix "skos",
+ :version "1.0.0"}

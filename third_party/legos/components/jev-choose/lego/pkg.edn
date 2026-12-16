@@ -1,0 +1,1 @@
+{:id legos.lego/jev-choose, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "jev-choose.clj", :sha256 "dd60ead3febfc74e9a8d09db2a5dd5c60247e9a555c0a0d97f3881c09bf6d651"}

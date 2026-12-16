@@ -1,0 +1,18 @@
+{:ring 1,
+ :source-sha256
+ "13df401072dd7015bf9d75162f3e41c8138075304b7b9cc1aa1e9c16db976797",
+ :source "resources/kimun/vocab/sources/dcterms.ttl",
+ :requires
+ #:vocab{dc "1.0.0",
+         foaf "1.0.0",
+         owl "1.0.0",
+         rdf "1.0.0",
+         rdfs "1.0.0"},
+ :id vocab/dcterms,
+ :iri "http://purl.org/dc/terms/",
+ :entry "kimun/vocab/dcterms.clj",
+ :provides {:ontologies [vocab/dcterms]},
+ :sha256
+ "881703ea413395c4b8ecbdd1a54205b0c6bd7260bbb728e59b0537170e6e3c33",
+ :default-prefix "dcterms",
+ :version "1.0.0"}

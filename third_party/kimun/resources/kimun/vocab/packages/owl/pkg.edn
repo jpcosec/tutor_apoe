@@ -1,0 +1,13 @@
+{:ring 1,
+ :source-sha256
+ "718fa1db7840d3315bfce94398543f91437ef6fe933054fd93f5471d19262fc5",
+ :source "resources/kimun/vocab/sources/owl.ttl",
+ :requires #:vocab{dc "1.0.0", rdf "1.0.0", rdfs "1.0.0"},
+ :id vocab/owl,
+ :iri "http://www.w3.org/2002/07/owl#",
+ :entry "kimun/vocab/owl.clj",
+ :provides {:ontologies [vocab/owl]},
+ :sha256
+ "bdab82a1433671f0095a2038460cc9c708aa8885cbfa1f1064e89bf4fc692126",
+ :default-prefix "owl",
+ :version "1.0.0"}

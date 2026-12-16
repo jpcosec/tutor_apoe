@@ -1,0 +1,173 @@
+{:paths ["kimun/packages/apos/onto/src"
+         "kimun/packages/apos/docs/src"
+         "components/apos-explore/src"]
+ :min-bb-version "1.13.219"
+ :tasks
+ {:requires ([babashka.fs :as fs]
+             [clojure.string :as str])
+  kimun {:doc "Corre el CLI de kimun vendorizado (third_party/kimun). Uso: bb kimun <args...> (pod tree-sitter: $KIMUN_POD, caché ~/.kimun/pods o build de desarrollo en el checkout de kimun; ver third_party/kimun/ORIGEN.md)"
+         :task (let [pod (or (System/getenv "KIMUN_POD")
+                             (first (map str (fs/glob (str (System/getProperty "user.home") "/.kimun/pods")
+                                                      "**/pod-kimun-treesitter")))
+                             (first (filter (fn [x] (and x (fs/exists? x)))
+                                 [(when-let [s (System/getenv "KIMUN_SRC")] (str s "/pods/treesitter/target/release/pod-kimun-treesitter"))
+                                  "../../deps/kimun/pods/treesitter/target/release/pod-kimun-treesitter"
+                                  "../../../deps/kimun/pods/treesitter/target/release/pod-kimun-treesitter"])))]
+                 (apply shell (cond-> {} pod (assoc :extra-env {"KIMUN_POD" pod}))
+                        "bb" "--config" "third_party/kimun/bb.edn" "-m" "kimun.cli.main" "--"
+                        *command-line-args*))}
+  pkg {:doc "Valida los paquetes kimun del proyecto (kimun/packages/** + pineados en kimun.lock.edn)"
+       :task (shell "bb" "kimun" "pkg" "check")}
+  generate {:doc "Genera kbs/apos-kimun/ desde desk/atoms/ (kimun declare generate)"
+            :task (shell "bb" "kimun" "declare" "generate")}
+  generate-check {:doc "Comprueba que lo generado está al día (kimun declare generate --check)"
+                  :task (shell "bb" "kimun" "declare" "generate" "--check")}
+  models {:doc "Valida las proyecciones apos.docs contra sus shapes"
+          :task (shell "bb" "kimun" "models" "check")}
+  vendor-update {:doc "Refresca kimun vendorizado desde un origen limpio: bb vendor-update [DIR] (default $KIMUN_SRC, else ../kimun). Copia components/*/src (projects/kimun/deps.edn), bases/{cli,http,mcp}/src, resources/ (sin git-sha) y adapters/semantic (sin .venv/tests); regenera third_party/kimun/deps.edn y bb.edn. Anotar el pin nuevo en third_party/kimun/ORIGEN.md"
+                 :task (let [src (or (first *command-line-args*) (System/getenv "KIMUN_SRC")
+                                     "../kimun")
+                             dst "third_party/kimun"
+                             proj (str src "/projects/kimun/deps.edn")]
+                         (when-not (fs/exists? proj)
+                           (println (str "✗ " proj " not found (source must be a Polylith Kimun)"))
+                           (System/exit 1))
+                         (let [paths (:paths (clojure.edn/read-string (slurp proj)))
+                               comps (sort (keep (fn [p] (second (re-matches (re-pattern "\\.\\./\\.\\./components/([^/]+)/src") p))) paths))
+                               sync! (fn [from to & excl]
+                                       (apply shell "rsync" "-a" "--delete"
+                                              (concat (mapcat (fn [e] ["--exclude" e]) excl) [(str from "/") (str to "/")])))
+                               all-paths (vec (concat ["resources"]
+                                                      (map (fn [c] (str "components/" c "/src")) comps)
+                                                      ["bases/cli/src" "bases/http/src" "bases/mcp/src"]))]
+                           (fs/delete-tree (str dst "/components"))
+                           (fs/delete-tree (str dst "/bases"))
+                           (doseq [c comps]
+                             (fs/create-dirs (str dst "/components/" c "/src"))
+                             (sync! (str src "/components/" c "/src") (str dst "/components/" c "/src")))
+                           (doseq [b ["cli" "http" "mcp"]]
+                             (fs/create-dirs (str dst "/bases/" b "/src"))
+                             (sync! (str src "/bases/" b "/src") (str dst "/bases/" b "/src")))
+                           (sync! (str src "/resources") (str dst "/resources") "git-sha")
+                           (sync! (str src "/adapters/semantic") (str dst "/adapters/semantic") ".venv" "__pycache__" "tests")
+                           (spit (str dst "/deps.edn")
+                                 (str ";; Generado por `bb vendor-update` desde projects/kimun/deps.edn de Kimun (components + bases/cli|http|mcp; sin tests).\n"
+                                      (pr-str {:paths all-paths :deps {'org.clojure/clojure {:mvn/version "1.12.8"}}})
+                                      "\n"))
+                           (spit (str dst "/bb.edn")
+                                 (str ";; Generado por `bb vendor-update`: paths de la copia vendorizada de Kimun para correr su CLI (`bb kimun`).\n"
+                                      (pr-str {:paths all-paths :min-bb-version "1.13.219"})
+                                      "\n"))
+                           (println (str "vendored kimun updated from " src " (" (count comps) " components)"))
+                           (println "update the pin in third_party/kimun/ORIGEN.md")))}
+  vendor-update-legos {:doc "Refresca legos vendorizado desde un origen limpio: bb vendor-update-legos [DIR] (default $LEGOS_SRC, else ../legos). Copia components/*, bases/eval/{src,deps.edn}, kimun/packages/legos/{onto,docs} y kimun/machine.clj (sin runs/, .env ni el kimun de legos); despues reapuntar kimun a ../kimun y anotar el pin en third_party/legos/ORIGEN.md"
+                 :task (let [src (or (first *command-line-args*) (System/getenv "LEGOS_SRC") "../legos")
+                             dst "third_party/legos"]
+                         (when-not (fs/exists? (str src "/components"))
+                           (println (str "✗ " src " not found (source must be a Legos checkout)"))
+                           (System/exit 1))
+                         (shell "rsync" "-a" "--delete" "--exclude" "__pycache__" (str src "/components/") (str dst "/components/"))
+                         (shell "rsync" "-a" "--delete" (str src "/bases/eval/src/") (str dst "/bases/eval/src/"))
+                         (shell "cp" (str src "/bases/eval/deps.edn") (str dst "/bases/eval/deps.edn"))
+                         (doseq [pk ["onto" "docs"]]
+                           (shell "rsync" "-a" "--delete" (str src "/kimun/packages/legos/" pk "/") (str dst "/kimun/packages/legos/" pk "/")))
+                         (shell "cp" (str src "/kimun/machine.clj") (str dst "/kimun/machine.clj"))
+                         (println (str "vendored legos updated from " src "; reapuntar kimun a ../kimun y anotar el pin en third_party/legos/ORIGEN.md")))}
+  setup-legos {:doc "Prepara el uso de legos vendorizado (third_party/legos; override de desarrollo: $LEGOS_ROOT): espeja por hardlinks (NO commitear el espejo: la copia versionada es third_party/legos; el grafo de kimun no sigue symlinks ni rutas gitignoreadas) components/{knowledge-read,decide,goal-verify,explain-compose} y enlaza kimun/packages/legos y kimun/machine.clj, y regenera kimun.lock.edn pineando esas piezas y legos.lego/apos-explore"
+               :task (let [root (or (System/getenv "LEGOS_ROOT") "third_party/legos")
+                           pieces ["knowledge-read" "decide" "goal-verify" "explain-compose"]
+                           link! (fn [rel target]
+                                   (let [existing (try (str (fs/read-link rel)) (catch Exception _ nil))]
+                                     (cond existing
+                                           (when (not= (str (fs/absolutize target)) existing)
+                                             (throw (ex-info (str rel " apunta a " existing ", no a " target)
+                                                             {:rel rel :target target})))
+                                           (fs/exists? rel)
+                                           (throw (ex-info (str rel " existe y no es un symlink; borralo o revisalo antes de setup-legos")
+                                                           {:rel rel}))
+                                           :else (do (when (fs/parent rel) (fs/create-dirs (fs/parent rel)))
+                                                     (shell "ln" "-s" (str (fs/absolutize target)) rel)
+                                                     (println (str "symlink " rel " -> " target))))))
+                           mirror! (fn [p]
+                                     (let [rel (str "components/" p)
+                                           src (str root "/components/" p)
+                                           is-mirror? (fs/exists? (str rel "/lego/pkg.edn"))]
+                                       (when (and (fs/exists? rel) (not is-mirror?)
+                                                  (not (try (str (fs/read-link rel)) nil (catch Exception _ nil))))
+                                         (throw (ex-info (str rel " existe y no es espejo de legos; borralo o revisalo antes de setup-legos")
+                                                         {:rel rel})))
+                                       (when (fs/exists? rel) (fs/delete-tree rel))
+                                       (shell "cp" "-al" src rel)
+                                       (println (str "espejo local (hardlinks, no commitear) " rel " <- " src))))
+                           pkg-sha (fn [dir] (:sha256 (clojure.edn/read-string (slurp (str dir "/pkg.edn")))))
+                           entries (vec (concat
+                                         (for [p pieces]
+                                           {:id (symbol (str "legos.lego/" p))
+                                            :path (str "components/" p "/lego")
+                                            :sha256 (pkg-sha (str root "/components/" p "/lego"))})
+                                         [{:id 'legos.lego/apos-explore
+                                           :path "components/apos-explore/lego"
+                                           :sha256 (pkg-sha "components/apos-explore/lego")}
+                                          {:id 'legos/onto
+                                           :path "kimun/packages/legos/onto"
+                                           :sha256 (pkg-sha (str root "/kimun/packages/legos/onto"))}
+                                          {:id 'legos/docs
+                                           :path "kimun/packages/legos/docs"
+                                           :sha256 (pkg-sha (str root "/kimun/packages/legos/docs"))}]))]
+                       (when-not (fs/exists? (str root "/components/knowledge-read"))
+                         (throw (ex-info (str "no existe " root "/components/knowledge-read (revisá LEGOS_ROOT o third_party/legos)")
+                                         {:root root})))
+                       (fs/create-dirs "components")
+                       (doseq [p pieces] (mirror! p))
+                       (link! "kimun/packages/legos" (str root "/kimun/packages/legos"))
+                       (link! "kimun/machine.clj" (str root "/kimun/machine.clj"))
+                       (spit "kimun.lock.edn" (str (pr-str entries) "\n"))
+                       (println (str "legos en " root "; kimun.lock.edn generado con " (count entries) " entradas")))}
+  eval {:doc "Corre la eval del agente agent.tutor-apos sobre legos como librería: bb eval --provider deepseek --model deepseek-flash --tasks kimun/eval/tasks.edn (requiere bb setup-legos; el default de legos, resources/eval/tasks.edn, no existe en este repo)"
+        :task (let [root (or (System/getenv "LEGOS_ROOT") "third_party/legos")
+                    pod (or (System/getenv "KIMUN_POD")
+                            (first (map str (fs/glob (str (System/getProperty "user.home") "/.kimun/pods")
+                                                     "**/pod-kimun-treesitter")))
+                            (first (filter (fn [x] (and x (fs/exists? x)))
+                                 [(when-let [s (System/getenv "KIMUN_SRC")] (str s "/pods/treesitter/target/release/pod-kimun-treesitter"))
+                                  "../../deps/kimun/pods/treesitter/target/release/pod-kimun-treesitter"
+                                  "../../../deps/kimun/pods/treesitter/target/release/pod-kimun-treesitter"])))
+                    dirs (concat ["third_party/kimun/resources" "kimun/packages/apos/onto/src"
+                                  "kimun/packages/apos/docs/src" "components/apos-explore/src"]
+                                 (map str (fs/glob "third_party/kimun/components" "*/src"))
+                                 (map str (fs/glob "third_party/kimun/bases" "*/src"))
+                                 (map str (fs/glob (str root "/components") "*/src"))
+                                 (map str (fs/glob (str root "/bases") "*/src")))
+                    cp (str/join ":" (sort dirs))]
+                (apply shell (cond-> {} pod (assoc :extra-env {"KIMUN_POD" pod}))
+                       "bb" "--classpath" cp "scripts/eval_tutor.clj" *command-line-args*))}
+  check-agent {:doc "Chequeo sin modelo del agente agent.tutor-apos (mundo + registry + materialización + apos-explore + knowledge-read): bb check-agent (requiere bb setup-legos)"
+        :task (let [root (or (System/getenv "LEGOS_ROOT") "third_party/legos")
+                    pod (or (System/getenv "KIMUN_POD")
+                            (first (map str (fs/glob (str (System/getProperty "user.home") "/.kimun/pods")
+                                                     "**/pod-kimun-treesitter")))
+                            (first (filter (fn [x] (and x (fs/exists? x)))
+                                 [(when-let [s (System/getenv "KIMUN_SRC")] (str s "/pods/treesitter/target/release/pod-kimun-treesitter"))
+                                  "../../deps/kimun/pods/treesitter/target/release/pod-kimun-treesitter"
+                                  "../../../deps/kimun/pods/treesitter/target/release/pod-kimun-treesitter"])))
+                    dirs (concat ["third_party/kimun/resources" "kimun/packages/apos/onto/src"
+                                  "kimun/packages/apos/docs/src" "components/apos-explore/src"]
+                                 (map str (fs/glob "third_party/kimun/components" "*/src"))
+                                 (map str (fs/glob "third_party/kimun/bases" "*/src"))
+                                 (map str (fs/glob (str root "/components") "*/src"))
+                                 (map str (fs/glob (str root "/bases") "*/src")))
+                    cp (str/join ":" (sort dirs))]
+                (apply shell (cond-> {} pod (assoc :extra-env {"KIMUN_POD" pod}))
+                       "bb" "--classpath" cp "scripts/check_tutor_agent.clj" *command-line-args*))}
+  test-apos-explore {:doc "Corre el test de la pieza propia apos-explore (sin modelo): bb test-apos-explore"
+                     :task (let [root (or (System/getenv "LEGOS_ROOT") "third_party/legos")
+                                 dirs (concat ["third_party/kimun/resources" "components/apos-explore/src"
+                                               "components/apos-explore/test"]
+                                              (map str (fs/glob "third_party/kimun/components" "*/src"))
+                                              (map str (fs/glob "third_party/kimun/bases" "*/src"))
+                                              (map str (fs/glob (str root "/components") "*/src")))
+                                 cp (str/join ":" (sort dirs))]
+                             (shell "bb" "--classpath" cp "-e"
+                                    "(require 'legos.apos-explore.core-test)
+                                     (let [r (clojure.test/run-tests 'legos.apos-explore.core-test)]
+                                       (System/exit (if (zero? (+ (:fail r) (:error r))) 0 1)))"))}}}
