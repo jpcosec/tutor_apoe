@@ -27,12 +27,6 @@ models:
 - name: AtomDoc
   model_ref: deskops.models:AtomDoc
   origin: deskops
-- name: SourceNoteDoc
-  model_ref: knowledge_models:SourceNoteDoc
-  path: knowledge_models/docs.py
-- name: KnowledgeAtomDoc
-  model_ref: knowledge_models:KnowledgeAtomDoc
-  path: knowledge_models/docs.py
 - name: RelationTypeDoc
   model_ref: sldb.models.relation_type_doc:RelationTypeDoc
 - name: RelationDoc
@@ -84,6 +78,10 @@ models:
   origin: deskops
 - name: RuleDoc
   model_ref: sldb.models.rule_doc:RuleDoc
+- name: AtomAdrDoc
+  model_ref: deskops.core.models:AtomAdrDoc
+- name: ViewDoc
+  model_ref: sldb.models.notation_models:ViewDoc
 predicates:
   applies_to_source:
     axis: WHAT
@@ -250,55 +248,6 @@ include:
   - desk/atoms/apos/synthesis/faq/atom-the-book-ends-with-faq-conclusions-and-bibliographic-synthesis.md
 - model: AtomDoc
   paths:
-  - desk/atoms/branches/atom-branch-apos-applications-elementary-math.md
-  - desk/atoms/branches/atom-branch-apos-core-structures-action.md
-  - desk/atoms/branches/atom-branch-apos-core-structures-object.md
-  - desk/atoms/branches/atom-branch-apos-core-structures-process.md
-  - desk/atoms/branches/atom-branch-apos-core-structures-schema.md
-  - desk/atoms/branches/atom-branch-apos-foundations-constructivism.md
-  - desk/atoms/branches/atom-branch-apos-foundations-historical-development.md
-  - desk/atoms/branches/atom-branch-apos-foundations-piaget.md
-  - desk/atoms/branches/atom-branch-apos-foundations-reflective-abstraction.md
-  - desk/atoms/branches/atom-branch-apos-foundations-rumec.md
-  - desk/atoms/branches/atom-branch-apos-genetic-decomposition-definition.md
-  - desk/atoms/branches/atom-branch-apos-genetic-decomposition-design.md
-  - desk/atoms/branches/atom-branch-apos-genetic-decomposition-non-uniqueness.md
-  - desk/atoms/branches/atom-branch-apos-genetic-decomposition-role-in-research.md
-  - desk/atoms/branches/atom-branch-apos-genetic-decomposition-role-in-teaching.md
-  - desk/atoms/branches/atom-branch-apos-mathematical-domains-functions.md
-  - desk/atoms/branches/atom-branch-apos-mathematical-domains-groups.md
-  - desk/atoms/branches/atom-branch-apos-mathematical-domains-induction.md
-  - desk/atoms/branches/atom-branch-apos-mathematical-domains-infinity.md
-  - desk/atoms/branches/atom-branch-apos-mathematical-domains-linear-homogeneous-equations.md
-  - desk/atoms/branches/atom-branch-apos-mathematical-domains-repeating-decimals.md
-  - desk/atoms/branches/atom-branch-apos-mathematical-domains-spanning-set-and-span.md
-  - desk/atoms/branches/atom-branch-apos-mechanisms-coordination.md
-  - desk/atoms/branches/atom-branch-apos-mechanisms-de-encapsulation.md
-  - desk/atoms/branches/atom-branch-apos-mechanisms-encapsulation.md
-  - desk/atoms/branches/atom-branch-apos-mechanisms-interiorization.md
-  - desk/atoms/branches/atom-branch-apos-mechanisms-levels.md
-  - desk/atoms/branches/atom-branch-apos-mechanisms-reversal.md
-  - desk/atoms/branches/atom-branch-apos-mechanisms-stages.md
-  - desk/atoms/branches/atom-branch-apos-mechanisms-thematization.md
-  - desk/atoms/branches/atom-branch-apos-mechanisms-totality.md
-  - desk/atoms/branches/atom-branch-apos-pedagogy-ace-cycle.md
-  - desk/atoms/branches/atom-branch-apos-pedagogy-activities.md
-  - desk/atoms/branches/atom-branch-apos-pedagogy-class-discussion.md
-  - desk/atoms/branches/atom-branch-apos-pedagogy-exercises.md
-  - desk/atoms/branches/atom-branch-apos-pedagogy-isetl.md
-  - desk/atoms/branches/atom-branch-apos-research-data-collection.md
-  - desk/atoms/branches/atom-branch-apos-research-paradigm.md
-  - desk/atoms/branches/atom-branch-apos-research-research-cycle.md
-  - desk/atoms/branches/atom-branch-apos-schema-development-schema-growth.md
-  - desk/atoms/branches/atom-branch-apos-schema-development-schema-interaction.md
-  - desk/atoms/branches/atom-branch-apos-synthesis-conclusions.md
-  - desk/atoms/branches/atom-branch-apos-synthesis-faq.md
-  - desk/atoms/branches/atom-branch-sources-apos-theory-book-authorship.md
-  - desk/atoms/branches/atom-branch-sources-apos-theory-book-purpose.md
-  - desk/atoms/branches/atom-branch-sources-apos-theory-book-scope.md
-  - desk/atoms/branches/atom-branch-sources-apos-theory-book-structure.md
-- model: AtomDoc
-  paths:
   - desk/atoms/sources/apos-theory-book/authorship/atom-apos-book-derives-from-collaborative-authorship.md
 - model: AtomDoc
   paths:
@@ -323,13 +272,27 @@ include:
 - model: RelationDoc
   paths:
   - desk/lifecycle/closeout-task_completes.md
-  - desk/lifecycle/execution-task_activates.md
   - desk/lifecycle/testing-task_hands_to_closeout.md
+  - desk/lifecycle/execution-task_hands_to_testing.md
+  - desk/lifecycle/testing-task_returns_to_execution.md
+  - desk/lifecycle/execution-superseded.md
+  - desk/lifecycle/execution-resolved-by.md
+  - desk/lifecycle/execution-legacy-resolved.md
+  - desk/lifecycle/testing-superseded.md
+  - desk/lifecycle/testing-resolved-by.md
+  - desk/lifecycle/testing-legacy-resolved.md
+  - desk/lifecycle/closeout-superseded.md
+  - desk/lifecycle/closeout-resolved-by.md
+  - desk/lifecycle/closeout-legacy-resolved.md
 - model: RelationTypeDoc
   paths:
-  - desk/lifecycle/type-task_activates.md
   - desk/lifecycle/type-task_completes.md
   - desk/lifecycle/type-task_hands_to_closeout.md
+  - desk/lifecycle/type-legacy-resolved.md
+  - desk/lifecycle/type-resolved-by.md
+  - desk/lifecycle/type-superseded.md
+  - desk/lifecycle/type-task_hands_to_testing.md
+  - desk/lifecycle/type-task_returns_to_execution.md
 - model: RelationTypeDoc
   paths:
   - path: sldb/relation_types/applies_to_source.md
@@ -372,30 +335,744 @@ include:
     name: ritual-phase
   - path: desk/rituals/testing.md
     name: ritual-testing
+- model: TaskDoc
+  glob: desk/drawer/tasks/task-*.md
+  name_prefix: drawer-
+- model: ViewDoc
+  paths:
+  - views/board.md
+  - views/drawer.md
+  - views/inbox.md
+  - views/task.md
 - model: RuleDoc
   paths:
-  - desk/lifecycle/rule-activation-task-aggregate.md
-  - desk/lifecycle/rule-activation-task-code.md
-  - desk/lifecycle/rule-activation-task-debug.md
-  - desk/lifecycle/rule-activation-task-decision.md
-  - desk/lifecycle/rule-activation-task-docs.md
-  - desk/lifecycle/rule-activation-task-external.md
-  - desk/lifecycle/rule-activation-task-refactor.md
-  - desk/lifecycle/rule-closeout-alert-implicit-code.md
-  - desk/lifecycle/rule-closeout-alert-pill-graduation.md
-  - desk/lifecycle/rule-closeout-task-aggregate.md
-  - desk/lifecycle/rule-closeout-task-code.md
-  - desk/lifecycle/rule-closeout-task-debug.md
-  - desk/lifecycle/rule-closeout-task-decision.md
-  - desk/lifecycle/rule-closeout-task-docs.md
-  - desk/lifecycle/rule-closeout-task-external.md
-  - desk/lifecycle/rule-closeout-task-refactor.md
+  - desk/lifecycle/rule-adr-owner-receipt.md
+  - desk/lifecycle/rule-adr-supersedes.md
 graph_backend: networkx
 policy: {}
+seeds:
+- path: views/board.md
+  mode: managed
+  document:
+    model: ViewDoc
+    name: board
+    payload:
+      id: board
+      name: board
+      title: Board del desk
+      nodes: []
+      relations: []
+      direction: both
+      notation: ''
+      layout: {}
+      params: []
+      sections:
+      - key: board
+        select:
+          path_glob: desk/tasks/Board.md
+        fields:
+        - tasks
+        - pills
+        edges:
+        - relation: tasks
+          direction: out
+          as: tasks
+        - relation: pills
+          direction: out
+          as: pills
+        group_by: ''
+        group_order: []
+        rules: []
+        transitions: null
+      - key: tasks
+        select:
+          model: TaskDoc
+          path_glob: desk/tasks/**/*.md
+        fields:
+        - id
+        - title
+        - status
+        - current_node
+        - task_type
+        - phase
+        - closeout_evidence
+        - pills__effective
+        - atoms__effective
+        - references__effective
+        - tags__effective
+        edges:
+        - relation: pills
+          direction: out
+          as: pills
+        - relation: atoms
+          direction: out
+          as: atoms
+        - relation: tasks
+          direction: in
+          as: boards
+        group_by: current_node
+        group_order:
+        - ritual-execution
+        - ritual-testing
+        - ritual-closeout
+        rules: []
+        transitions:
+          from_field: current_node
+          relation:
+          - task_hands_to_testing
+          - task_hands_to_closeout
+          - task_returns_to_execution
+          - task_completes
+          from_model: RitualDoc
+      - key: pills
+        select:
+          model: PillDoc
+        fields:
+        - id
+        - title
+        - what
+        - when
+        - how_not
+        edges: []
+        group_by: ''
+        group_order: []
+        rules: []
+        transitions: null
+      - key: atoms
+        select:
+          model: AtomDoc
+        fields:
+        - id
+        - title
+        - five_wh_one_plus
+        - answer
+        edges: []
+        group_by: ''
+        group_order: []
+        rules: []
+        transitions: null
+      - key: evidence
+        select:
+          model: ReviewDoc
+          where: kind = "evidence"
+        fields:
+        - id
+        - fact
+        - verdict
+        - subject
+        - subject__anchor_state
+        edges: []
+        group_by: ''
+        group_order: []
+        rules: []
+        transitions: null
+      description: 'Tareas del Board por nodo del ciclo de vida (contrato de docs/deskops-ui.md, vista
+        board). deskops view board la proyecta al contrato. La evidencia de cierre de cada tarjeta son
+        sus recibos `evidence` (los que lee la regla de cierre); la vista previa de `closeout verify`
+        queda en la vista de tarea. Los gates de cada tarjeta son las transiciones que sldb evalúa en
+        la sección (`holding`, `blocked`, `waiting`) y las pills, átomos, referencias y tags heredados
+        salen de `__effective` (`__inherits__` de TaskDoc): el board no lee ninguna tarea en Python.'
+  track: true
+- path: views/drawer.md
+  mode: managed
+  document:
+    model: ViewDoc
+    name: drawer
+    payload:
+      id: drawer
+      name: drawer
+      title: Drawer del desk
+      nodes: []
+      relations: []
+      direction: both
+      notation: ''
+      layout: {}
+      params: []
+      sections:
+      - key: tasks
+        select:
+          model: TaskDoc
+          path_glob: desk/drawer/tasks/*.md
+        fields:
+        - id
+        - title
+        - status
+        edges: []
+        group_by: ''
+        group_order: []
+        rules: []
+        transitions: null
+      description: Los candidatos a tarea del drawer (`desk/drawer/tasks/`), trackeados como TaskDoc con
+        el prefijo `drawer-` (el glob del paquete con `name_prefix`), para no chocar con la tarea que
+        se escribe desde ellos. deskops view drawer la proyecta al contrato de docs/deskops-ui.md.
+  track: true
+- path: views/inbox.md
+  mode: managed
+  document:
+    model: ViewDoc
+    name: inbox
+    payload:
+      id: inbox
+      name: inbox
+      title: Inbox del desk
+      nodes: []
+      relations: []
+      direction: both
+      notation: ''
+      layout: {}
+      params: []
+      sections:
+      - key: notes
+        select:
+          model: InboxNoteDoc
+          path_glob: desk/inbox/*.md
+        fields:
+        - kind
+        - title
+        - sender_project
+        - target_project
+        - status
+        - acknowledged_by
+        - acknowledged_at
+        - body
+        edges: []
+        group_by: ''
+        group_order: []
+        rules: []
+        transitions: null
+      description: Las notas del inbox (`desk/inbox/`), trackeadas como InboxNoteDoc al escribirse. deskops
+        view inbox la proyecta al contrato de docs/deskops-ui.md; la revisión de cada nota (sha256 de
+        sus bytes) es la guarda de sus acciones.
+  track: true
+- path: views/task.md
+  mode: managed
+  document:
+    model: ViewDoc
+    name: task
+    payload:
+      id: task
+      name: task
+      title: Tarea del desk
+      nodes: []
+      relations: []
+      direction: both
+      notation: ''
+      layout: {}
+      params:
+      - name: id
+        required: true
+        default: null
+      sections:
+      - key: board
+        select:
+          path_glob: desk/tasks/Board.md
+        fields:
+        - tasks
+        - pills
+        edges:
+        - relation: tasks
+          direction: out
+          as: tasks
+        - relation: pills
+          direction: out
+          as: pills
+        group_by: ''
+        group_order: []
+        rules: []
+        transitions: null
+      - key: task
+        select:
+          model: TaskDoc
+          path_glob: desk/tasks/**/*.md
+          where: id = {id}
+        fields:
+        - '*'
+        edges:
+        - relation: pills
+          direction: out
+          as: pills
+        - relation: atoms
+          direction: out
+          as: atoms
+        - relation: tasks
+          direction: in
+          as: boards
+        group_by: ''
+        group_order: []
+        rules: []
+        transitions: null
+      - key: pills
+        select:
+          model: PillDoc
+        fields:
+        - id
+        - title
+        - what
+        - when
+        - how_not
+        edges: []
+        group_by: ''
+        group_order: []
+        rules: []
+        transitions: null
+      - key: atoms
+        select:
+          model: AtomDoc
+        fields:
+        - id
+        - title
+        - five_wh_one_plus
+        - answer
+        edges: []
+        group_by: ''
+        group_order: []
+        rules: []
+        transitions: null
+      description: Una tarea por id con sus campos (contrato de docs/deskops-ui.md, vista task).
+  track: true
+project_graph:
+  document_extractor: desk_doc_nodes_v1
+  file_extractor: desk_source_file_nodes_v1
+  edge_extractor: desk_declared_edges_v1
+  surfaces:
+  - kind: atom
+    directory: desk/atoms
+    pattern: '**/*.md'
+    identity: document_id
+  - kind: materialization
+    directory: desk/materializations
+    pattern: '**/*.md'
+    identity: document_id
+  - kind: role
+    directory: desk/roles
+    pattern: '**/*.md'
+    identity: document_id
+  - kind: runtime_profile
+    directory: desk/runtimes
+    pattern: '**/*.md'
+    identity: document_id
+  - kind: run
+    directory: desk/runs
+    pattern: '**/*.md'
+    identity: document_id
+  - kind: pill
+    directory: desk/contexts
+    pattern: '*.md'
+    identity: document_id
+  - kind: task
+    directory: desk/tasks
+    pattern: '*.md'
+    excluded_names:
+    - Board.md
+    identity: document_id
+  - kind: issue
+    directory: desk/drawer/issues
+    pattern: '*.md'
+    identity: document_id_or_slug
+    closed: status ~ "(?i)^\s*[\"']*closed:*(\s|[\"']*\s*$)" or Status ~ "(?i)^\s*[\"']*closed:*(\s|[\"']*\s*$)"
+  - kind: question
+    directory: desk/drawer/questions
+    pattern: '*.md'
+  - kind: task
+    directory: desk/drawer/tasks
+    pattern: '*.md'
+    excluded_names:
+    - Board.md
+    identity: document_id
+  - kind: feature
+    directory: desk/drawer/features
+    pattern: '*.md'
+  - kind: use_case
+    directory: desk/drawer/use-cases
+    pattern: '*.md'
+  - kind: stress_test
+    directory: desk/drawer/stress-tests
+    pattern: '**/*.md'
+  - kind: diagram
+    directory: docs/diagrams
+    pattern: '**/*'
+    suffixes:
+    - .md
+    - .mmd
+  - kind: doc
+    directory: docs
+    pattern: '**/*.md'
+    excluded_parts:
+    - diagrams
+  - kind: doc
+    directory: ''
+    pattern: README.md
+  - kind: doc
+    directory: deskops/data
+    pattern: '**/*.md'
+  - kind: spec
+    directory: spec
+    pattern: '**/*'
+    suffixes:
+    - .md
+    - .yaml
+    - .yml
+  - kind: board
+    directory: desk/tasks
+    pattern: Board.md
+    identity: document_id
+  - kind: drawer_board
+    directory: desk/drawer/tasks
+    pattern: Board.md
+  - kind: ritual
+    directory: desk/rituals
+    pattern: '*.md'
+    identity: document_id
+  - kind: step
+    directory: desk/steps
+    pattern: '*.md'
+    identity: document_id
+  file_rules:
+  - kind: spec
+    file_kind: spec
+    path_prefixes:
+    - spec
+    - docs/architecture
+    suffixes:
+    - .md
+    - .yaml
+    - .yml
+  - kind: test_file
+    file_kind: test
+    path_prefixes:
+    - tests
+    suffixes:
+    - .py
+  - kind: config_file
+    file_kind: config
+    suffixes:
+    - .cfg
+    - .ini
+    - .toml
+  - kind: config_file
+    file_kind: config
+    suffixes:
+    - .json
+    - .yaml
+    - .yml
+    hidden_name: true
+  - kind: config_file
+    file_kind: config
+    suffixes:
+    - .json
+    - .yaml
+    - .yml
+    stem_keywords:
+    - config
+    - namespace
+    - registry
+  - kind: source_file
+    file_kind: source
+    path_prefixes:
+    - desk
+    - deskops
+    suffixes:
+    - .py
+  exclusions:
+    directories:
+    - .git
+    - .mypy_cache
+    - .pytest_cache
+    - .ruff_cache
+    - .tmp
+    - .venv
+    - __pycache__
+    - build
+    - dist
+    - node_modules
+    - tools
+    - venv
+    path_prefixes:
+    - .sldb/runtime
+    - .sldb/core/documents
+    - .sldb_cache
+    - tests/fixtures
+    unwalked_prefixes:
+    - runs
+    suffixes:
+    - .pyc
+    - .pyo
+    path_endings:
+    - .graph.json
+    - .kgdb.json
+    - .snapshot.json
+  declared_file_targets:
+  - directory: desk/materializations
+    field: target_identity
+    kind: source_file
+    file_kind: source
+    source_kind: declared_materialization_target
+  reference_fields:
+  - path:
+    - atoms
+    target_prefix: 'atom:'
+    default_role: references
+    allowed_roles:
+    - references
+    - documents
+    - specifies
+    - constrains
+    - validates
+    index_owned: true
+  - path:
+    - source_atoms
+    target_prefix: 'atom:'
+    default_role: references
+    allowed_roles:
+    - references
+    - documents
+    - specifies
+    - constrains
+    - validates
+    index_owned: true
+  - path:
+    - materialization
+    - source_atoms
+    target_prefix: 'atom:'
+    default_role: references
+    allowed_roles:
+    - references
+    - documents
+    - specifies
+    - constrains
+    - validates
+  - path:
+    - materialization
+    - target_identity
+    default_role: references
+    scalar_only: true
+  - path:
+    - target_identity
+    default_role: references
+    scalar_only: true
+  fields_by_kind:
+    drawer_board:
+    - tasks
+    - pills
+    - rituals
+    step: []
+    atom:
+    - supersedes
+    - partial_supersedes
+    pill: []
+    task:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    role: []
+    runtime_profile: []
+    ritual: []
+    board:
+    - tasks
+    - pills
+    - rituals
+    run:
+    - task_id
+    - role_id
+  fields_by_model:
+    AtomAdrDoc:
+    - supersedes
+    - partial_supersedes
+    AtomDoc: []
+    OperationalArtifactDoc: []
+    PrimitiveDoc: []
+    BoardDoc:
+    - tasks
+    - pills
+    - rituals
+    CrossroadDoc: []
+    DeskFAQDoc: []
+    InboxNoteDoc: []
+    MaterializationContractDoc: []
+    PillDoc: []
+    ProtoAtomDoc: []
+    RepositoryDoc: []
+    ReviewDoc: []
+    RitualDoc: []
+    RoleDoc: []
+    RunDoc:
+    - task_id
+    - role_id
+    RuntimeProfileDoc: []
+    StepDoc: []
+    TaskDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    TaskAggregateDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    TaskCodeDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    TaskDebugDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    TaskDecisionDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    TaskDocsDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    TaskExternalDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    TaskRefactorDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+  kind_by_model:
+    AtomAdrDoc: atom
+    AtomDoc: atom
+    BoardDoc: board
+    CrossroadDoc: crossroad
+    DeskFAQDoc: faq
+    InboxNoteDoc: inbox-note
+    MaterializationContractDoc: materialization
+    PillDoc: pill
+    ProtoAtomDoc: protoatom
+    RepositoryDoc: repository
+    ReviewDoc: review
+    RitualDoc: ritual
+    RoleDoc: role
+    RunDoc: run
+    RuntimeProfileDoc: runtime_profile
+    StepDoc: step
+    TaskDoc: task
+    TaskAggregateDoc: task
+    TaskCodeDoc: task
+    TaskDebugDoc: task
+    TaskDecisionDoc: task
+    TaskDocsDoc: task
+    TaskExternalDoc: task
+    TaskRefactorDoc: task
+  provenance_fields:
+  - from_drawer
+  section_mentions:
+  - headings:
+    - related atoms
+    - source atoms
+    - related tasks
+    - related issues
+    - related task
+    - related issue
+    patterns:
+    - regex: (?<![\w:./-])atom:atom-[a-z0-9][a-z0-9-]*(?![\w:/-]|\.\w)
+      target: '{0}'
+    - regex: \batom-[a-z0-9][a-z0-9-]*\b
+      target: atom:{0}
+    - regex: (?<![\w-])(?P<kind>task|issue)-[a-z0-9][a-z0-9-]*\b
+      target: '{kind}:{0}'
+    role: references
+  - headings:
+    - source
+    - sources
+    - diagram source
+    - diagram sources
+    patterns:
+    - regex: (?<![\w/.-])(?P<path>(?:deskops|desk|tests|spec|docs)/[A-Za-z0-9_./-]+\.(?:py|yaml|yml|md|toml|json|mmd))(?![\w/.-])
+      target: '{path}'
+    role: references
+    kinds:
+    - diagram
+  line_mentions:
+  - kinds:
+    - task
+    - issue
+    excluded_path_prefixes:
+    - desk/drawer/tasks
+    skipped_frontmatter_fields:
+    - from_drawer
+    patterns:
+    - regex: (?<![\w/.-])(?P<path>(?:deskops|desk|tests|spec|docs)/[A-Za-z0-9_./-]+\.(?:py|yaml|yml|md|toml|json|mmd))(?![\w/.-])
+      target: '{path}'
+    role: references
+    locator: source-file-reference
+  - kinds:
+    - task
+    - issue
+    excluded_path_prefixes:
+    - desk/drawer/tasks
+    skipped_frontmatter_fields:
+    - from_drawer
+    patterns:
+    - regex: (?<![\w:./-])atom:atom-[a-z0-9][a-z0-9-]*(?![\w:/-]|\.\w)
+      target: '{0}'
+    role: references
+    locator: atom-mention
+  - kinds:
+    - drawer_board
+    patterns:
+    - regex: (?<=^- `)(?:tasks/|issues/)?(?P<id>(?P<kind>task|issue)-[^`\s/]+?)(?:\.md)?(?=`)
+      target: '{kind}:{id}'
+    role: references
+    locator: drawer-bullet
+  missing_target_kinds:
+  - parts:
+    - docs
+    - diagrams
+    kind: diagram
+  - parts:
+    - docs
+    kind: doc
+  - parts:
+    - tests
+    kind: test_file
+  - parts:
+    - spec
+    kind: spec
+  - parts: []
+    one_of_first:
+    - desk
+    - deskops
+    ending: .py
+    kind: source_file
 tag_models:
 - AtomDoc
 - ProtoAtomDoc
+- TaskDoc
 tag_namespaces:
+- name: artifact
+  hierarchical: false
+  folder_axis: false
 - name: domain
   hierarchical: true
   folder_axis: false
@@ -403,12 +1080,58 @@ tag_namespaces:
     model: CrossroadDoc
     field: path
     value: bare
+  definition: Problem domain or durable area of concern.
+  scope_note: 'Use when: The atom belongs to a reusable problem domain. Not when: A more specific system,
+    topic, layer, or pattern tag applies.'
+  examples:
+  - domain:knowledge-management
+  - domain:task-execution
+- name: host
+  hierarchical: false
+  folder_axis: false
+  definition: maquina donde se ejecuta y valida la tarea
+  scope_note: 'Use when: tareas con UI o verificacion en navegador -> host:local; backend, suites, migraciones,
+    scion y revisiones -> host:robocop2 Not when: atoms y pills'
+  examples:
+  - host:local
+  - host:robocop2
 - name: layer
   hierarchical: true
+  folder_axis: false
+  definition: Architectural layer where the atom applies.
+  scope_note: 'Use when: The atom is scoped to a layer of the system. Not when: The tag names only a broad
+    topic or system.'
+  examples:
+  - layer:document-model
+  - layer:runtime
+  - layer:cli
+- name: owner
+  hierarchical: false
+  folder_axis: false
+  definition: persona responsable de la tarea
+  scope_note: 'Use when: una tarea tiene responsable humano o agente. Not when: atoms y pills'
+  examples:
+  - owner:jp
+- name: source
+  hierarchical: false
   folder_axis: false
 - name: system
   hierarchical: true
   folder_axis: false
+  definition: System, project, or tool the atom belongs to.
+  scope_note: 'Use when: The atom is about a specific system. Not when: The tag is only a general topic.'
+  examples:
+  - system:deskops
+  - system:sldb
 - name: topic
   hierarchical: true
+  folder_axis: false
+  definition: Subject area discussed by the atom.
+  scope_note: 'Use when: The atom is about a conceptual topic. Not when: The atom describes a reusable
+    implementation shape.'
+  examples:
+  - topic:atoms
+  - topic:composition
+- name: workspace
+  hierarchical: false
   folder_axis: false
