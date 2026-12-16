@@ -17,10 +17,13 @@
    snapshot in `ctx :db` for tests): every hit is an instance of
    `apos.onto/KnowledgeAtom`. Inputs: `query` (string), optional `k`
    (default 8). Output: `{:query :class :hits [{:id :title :score :tags}]}`."
-  [ctx {:keys [query k]}]
+  [ctx inputs]
   (let [db (or (:db ctx) (world/db (:world ctx)))
-        hits (corpus/search-terms-in-db db (str query)
+        ;; el driver entrega los inputs con claves string (JSON) o keyword (host)
+        query (str (or (:query inputs) (get inputs "query")))
+        k (or (:k inputs) (get inputs "k"))
+        hits (corpus/search-terms-in-db db query
                                         {:k (or k 8) :class apos-class})]
-    {:query (str query)
+    {:query query
      :class apos-class
      :hits hits}))

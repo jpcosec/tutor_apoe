@@ -31,6 +31,9 @@
       (is (= "Encapsulación APOS"
              (:title (first (filter #(= "atom-encapsulation-treats-a-process-as-a-static-entity" (:id %))
                                     (:hits out))))))))
+  (testing "acepta las claves string que entrega el driver (JSON)"
+    (is (contains? (set (map :id (:hits (iface/execute {:db db} {"query" "encapsulación" "k" 5}))))
+                   "atom-encapsulation-treats-a-process-as-a-static-entity")))
   (testing "sin query no inventa hits"
     (is (= [] (:hits (iface/execute {:db db} {:query "  "})))))
   (testing "k acota"
