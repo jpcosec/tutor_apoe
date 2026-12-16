@@ -1,92 +1,118 @@
 id: component.kb-agent-runtime
-title: KB Agent Runtime and Knowledge Pack
+title: Runtime Python del tutor (web + agente pydantic-ai + MCP)
 type: component
-version: "0.1"
+version: "0.2"
 data:
   nodes:
     Runtime:
-      label: KB Agent Runtime (reusable core)
+      label: "Runtime Python (src/tutor, tutor web :8300 / tutor-mcp)"
       kind: core
       contains:
-        - ChatApp
-        - MesaCompiler
-        - Responder
-        - Storage
-        - PackLoader
-    ChatApp:
-      label: FastAPI Chat App
+        - WebApp
+        - WikiRouter
+        - ModulesProxy
+        - AgentTurn
+        - MesaBuilder
+        - AgentLLM
+        - TutorTools
+        - InMemoryState
+    WebApp:
+      label: "FastAPI tutor web (web.py create_app; cookie HttpOnly, CORS, tope diario)"
       kind: core
-    MesaCompiler:
-      label: Mesa Compiler (deterministic context)
+    WikiRouter:
+      label: "Wiki de configuración React en /wiki (wiki.py; static/wiki compilada)"
       kind: core
-    Responder:
-      label: Gemini Responder
+    ModulesProxy:
+      label: "Proxy a módulos Experto/Ejemplos/Bibliografía (modules.py → scripts/kb.py)"
       kind: core
-    Storage:
-      label: SQLite Persistence
-      kind: boundary
-    PackLoader:
-      label: Knowledge Pack Loader
+    AgentTurn:
+      label: "Turno del agente (agent.py answer/Conversation.ask)"
       kind: core
-    KnowledgePack:
-      label: Knowledge Pack (per KB)
+    MesaBuilder:
+      label: "Mesa build_context + ContextRouter (proyección, retención, expansión)"
+      kind: core
+    AgentLLM:
+      label: "Agente pydantic-ai (build_agent: AgentDoc + mesa como sistema)"
+      kind: core
+    TutorTools:
+      label: "Tools de lectura show_atom/explore sobre KbReader (solo proyección)"
+      kind: core
+    InMemoryState:
+      label: "Conversaciones en memoria (dicts de web.py; sin SQLite)"
       kind: boundary
-      contains:
-        - AtomsInventory
-        - PackConfig
-        - PromptPolicy
-        - ExpansionRules
-    AtomsInventory:
-      label: atoms.json inventory
-      kind: boundary
-    PackConfig:
-      label: pack config (tags, labels, limits)
-      kind: boundary
-    PromptPolicy:
-      label: prompt policy
-      kind: boundary
-    ExpansionRules:
-      label: tag inference and expansion rules
-      kind: boundary
-    SLDB:
-      label: SLDB store (.sldb)
+    KnowledgeBase:
+      label: "KB sldb (kbs/apos, .sldb) generada desde desk/atoms"
       kind: database
-    Deskops:
-      label: Deskops workflow harness
+    AgentDocPage:
+      label: "Página del rol (agent/agent-tutor-apos.md; conservada por kb_build)"
       kind: boundary
-    Gemini:
-      label: Gemini / Vertex AI
+    KbScripts:
+      label: "Visor scripts/kb.py serve (puerto libre, solo esta máquina)"
       kind: boundary
+    ModelProvider:
+      label: "Proveedor LLM provider:model (resolve_model; test sin red)"
+      kind: boundary
+    McpServer:
+      label: "Servidor MCP FastMCP (mcp_server.py; tools sobre authoring/ingest/world/agent)"
+      kind: core
   edges:
-    - from: ChatApp
-      to: MesaCompiler
-      relation: compiles
-      label: compile mesa
-    - from: MesaCompiler
-      to: PackLoader
-      relation: reads
-      label: rules + inventory
-    - from: PackLoader
-      to: KnowledgePack
-      relation: loads
-      label: load pack
-    - from: MesaCompiler
-      to: Responder
-      relation: provides
-      label: prompt_mesa
-    - from: Responder
-      to: Gemini
-      relation: calls
-      label: generate
-    - from: ChatApp
-      to: Storage
+    - from: WebApp
+      to: AgentTurn
+      relation: delegates
+      label: "POST /api/chat → Conversation.ask"
+    - from: WebApp
+      to: WikiRouter
+      relation: includes
+      label: "incluye /wiki y /api/wiki"
+    - from: WebApp
+      to: ModulesProxy
+      relation: includes
+      label: "incluye PAGES/APIS de modules.py"
+    - from: WebApp
+      to: InMemoryState
       relation: persists
-      label: turns/mesas
-    - from: AtomsInventory
-      to: SLDB
-      relation: derived_from
-      label: exported from store
-    - from: KnowledgePack
-      to: Deskops
-      relation: governed_by
-      label: workflow + build
+      label: "turnos en dicts en memoria"
+    - from: AgentTurn
+      to: MesaBuilder
+      relation: builds
+      label: build_context(question, previous)
+    - from: MesaBuilder
+      to: KnowledgeBase
+      relation: reads
+      label: "kb.rank / in_projection del rol"
+    - from: MesaBuilder
+      to: AgentDocPage
+      relation: reads
+      label: "projection del AgentDoc"
+    - from: AgentTurn
+      to: AgentLLM
+      relation: runs
+      label: run_sync(mesa inyectada, historial compacto)
+    - from: AgentLLM
+      to: TutorTools
+      relation: calls
+      label: show_atom / explore
+    - from: TutorTools
+      to: KnowledgeBase
+      relation: reads
+      label: KbReader.visible (kb.show / kb.rank)
+    - from: AgentLLM
+      to: AgentDocPage
+      relation: reads
+      label: framing+instructions (instructions_for)
+    - from: AgentLLM
+      to: ModelProvider
+      relation: calls
+      label: generate (tope MAX_REQUESTS=6)
+    - from: ModulesProxy
+      to: KbScripts
+      relation: forwards
+      label: "reenvía páginas/API (httpx, puerto libre)"
+    - from: WikiRouter
+      to: AgentDocPage
+      relation: edits
+      label: "save solo CONFIG_MODELS (AgentDoc)"
+    - from: McpServer
+      to: KnowledgeBase
+      relation: reads_writes
+      label: tools vía authoring/world (upsert_tutor, run_turn…)

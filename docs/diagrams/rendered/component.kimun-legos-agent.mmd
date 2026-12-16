@@ -1,0 +1,31 @@
+---
+config:
+  layout: elk
+  flowchart:
+    curve: linear
+---
+%% spec2viz: generated from docs/diagrams/specs/component.kimun-legos-agent.yml; do not edit, run `spec2viz diagram validate docs/diagrams/specs/component.kimun-legos-agent.yml` and re-render
+flowchart TD
+    subgraph AgentKimun ["agent.tutor-apos (kimun/agents.clj; estado received, can-read own)"]
+        PieceDecide["piece.decide (legos vendorizado; decide el próximo paso)"]
+        PieceKnowledgeRead["piece.knowledge-read (legos; lee los atoms elegidos)"]
+        PieceGoalVerify["piece.goal-verify (legos; verifica el goal/criterios del turno)"]
+        PieceExplainCompose["piece.explain-compose (legos; compone la respuesta)"]
+        PieceAposExplore["piece.apos-explore propia (components/apos-explore; kimun search filtrada)"]
+    end
+    KimunProject["Proyecto kimun apos (kimun/packages/apos/{onto,docs})"]
+    KimunKB["KB kimun (kbs/apos-kimun) generada desde desk/atoms"]
+    KimunSearch["Búsqueda kimun search-terms K6 (corpus/search-terms-in-db)"]
+    Vendored["third_party/kimun + third_party/legos (pineados en ORIGEN.md)"]
+    EvalTasks["Eval del agente (kimun/eval/tasks.edn; 28 tareas, cited_and_read)"]
+    AgentKimun -->|"uses piece.apos-explore (solo lectura: sin knowledge-write ni fs-*)"| PieceAposExplore
+    AgentKimun -->|"uses piece.decide"| PieceDecide
+    AgentKimun -->|"uses piece.knowledge-read"| PieceKnowledgeRead
+    AgentKimun -->|"uses piece.goal-verify"| PieceGoalVerify
+    AgentKimun -->|"uses piece.explain-compose"| PieceExplainCompose
+    PieceAposExplore -->|"search-terms {:class apos.onto/KnowledgeAtom :k 8} → {id,title,score,tags}"| KimunSearch
+    KimunSearch -->|"grafo vivo del mundo (solo KnowledgeAtom y subclases)"| KimunKB
+    PieceKnowledgeRead -->|"lee los hits elegidos (knowledge-read del turno)"| KimunKB
+    KimunProject -->|"declare generate (bb generate / generate-check 315/315)"| KimunKB
+    AgentKimun -->|"bb setup-legos espeja piezas; kimun.lock.edn las pinea"| Vendored
+    EvalTasks -->|"bb eval (fuera de cobertura h07/h08: abstención «No alcanza»)"| AgentKimun

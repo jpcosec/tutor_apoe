@@ -1,19 +1,22 @@
+%% spec2viz: generated from docs/diagrams/specs/sequence.chat-turn.yml; do not edit, run `spec2viz diagram validate docs/diagrams/specs/sequence.chat-turn.yml` and re-render
 sequenceDiagram
     actor User
-    participant ChatApp
-    participant Storage
-    participant MesaCompiler
-    participant Pack
-    participant Responder
-    participant Gemini
-    User->>ChatApp: POST /api/chat (message, user_id, conversation_id)
-    ChatApp->>Storage: ensure_user / ensure_conversation
-    ChatApp->>Storage: get_conversation_turns (previous turn)
-    ChatApp->>MesaCompiler: compile(query, previous_turn)
-    MesaCompiler->>Pack: load atoms + rules
-    MesaCompiler->>ChatApp: mesa + prompt_mesa
-    ChatApp->>Responder: build_prompt(prompt_mesa)
-    Responder->>Gemini: generate_content(gemini-2.5-flash)
-    Gemini->>Responder: answer text
-    ChatApp->>Storage: save_turn(mesa, answer)
-    ChatApp->>User: turn (turn_id, mesa, assistant_message)
+    participant WebApp
+    participant Conversation
+    participant MesaBuilder
+    participant KnowledgeBase
+    participant AgentLLM
+    participant TutorTools
+    participant ModelProvider
+    User->>WebApp: POST /api/chat {message, conversation_id} (identidad = cookie HttpOnly tutor_owner)
+    WebApp->>WebApp: tope diario por dueño/IP (TUTOR_CHAT_DAILY_LIMIT[_IP])#59; 429 si excede
+    WebApp->>Conversation: ask(message) — crea Conversation si no existe (estado en memoria)
+    Conversation->>MesaBuilder: build_context(kb, question, previous_turn) (agent.py answer)
+    MesaBuilder->>KnowledgeBase: ContextRouter.route: candidatos por kb.rank en la proyección del rol
+    MesaBuilder->>Conversation: mesa {atom_ids, items, reasoning_log} (recorte k, retención, expansión)
+    Conversation->>AgentLLM: build_agent + run_sync (AgentDoc framing/instructions + mesa como sistema)
+    AgentLLM->>TutorTools: show_atom(id) / explore(query) si el modelo los pide
+    TutorTools->>KnowledgeBase: KbReader visible (solo la proyección del rol)
+    AgentLLM->>ModelProvider: generate provider:model (test = ScriptedModel, sin red)
+    ModelProvider->>AgentLLM: texto con citas [atom-…] (o tool calls)
+    WebApp->>User: {user_id (rótulo), conversation_id, turn {assistant_message, mesa adaptada}}

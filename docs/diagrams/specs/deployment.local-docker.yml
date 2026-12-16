@@ -1,0 +1,88 @@
+id: deployment.local-docker
+title: Despliegue local y Docker (tutor web + MCP)
+type: deployment
+version: "0.2"
+data:
+  nodes:
+    browser:
+      label: Navegador (persona usuaria, misma máquina o red local)
+      kind: client
+      contains:
+        - workspace_ui
+    local_host:
+      label: "Host local — tutor web 127.0.0.1:8300 (install.sh)"
+      kind: server
+      contains:
+        - tutor_web
+        - kb_viewer
+        - wiki_sldb_serve
+        - apos_kb_local
+    docker_host:
+      label: Docker (docker/Dockerfile + docker-compose.yml)
+      kind: server
+      contains:
+        - mcp_service
+        - seed_job
+    kbs_volume:
+      label: "Volumen Docker kbs (/data/kbs)"
+      kind: server
+      contains:
+        - kbs_volume_data
+    model_provider:
+      label: Proveedor de modelo (provider:model, con clave; test/hash sin red)
+      kind: server
+      contains:
+        - llm_model
+  artifacts:
+    workspace_ui:
+      label: "Workspace app.html + wiki React compilada (src/tutor/static/wiki)"
+      kind: frontend
+    tutor_web:
+      label: "FastAPI/uvicorn tutor web :8300 (src/tutor/web.py + cli.py web)"
+      kind: backend
+    kb_viewer:
+      label: "Visor scripts/kb.py serve en puerto libre loopback (tutor.modules)"
+      kind: backend
+    wiki_sldb_serve:
+      label: "sldb serve de la KB loopback o con clave (tutor.wiki)"
+      kind: backend
+    apos_kb_local:
+      label: "KB sldb en disco (kbs/apos/.sldb, generada desde desk/atoms)"
+      kind: database
+    mcp_service:
+      label: "tutor-mcp --http 0.0.0.0:8200 (FastMCP; Bearer si TUTOR_MCP_TOKEN)"
+      kind: backend
+    seed_job:
+      label: "seed: copia kbs/apos al volumen y corre tutor.kb_build (perfil seed)"
+      kind: backend
+    kbs_volume_data:
+      label: "KBs persistentes del servicio MCP (TUTOR_KBS_ROOT=/data/kbs)"
+      kind: database
+    llm_model:
+      label: "Modelo LLM por provider:model (resolve_model; test = sin red)"
+      kind: service
+  connections:
+    - from: workspace_ui
+      to: tutor_web
+      protocol: HTTP
+    - from: tutor_web
+      to: kb_viewer
+      protocol: "HTTP loopback (puerto libre)"
+    - from: tutor_web
+      to: wiki_sldb_serve
+      protocol: "HTTP loopback o con clave"
+    - from: tutor_web
+      to: apos_kb_local
+      protocol: file
+    - from: tutor_web
+      to: llm_model
+      protocol: HTTPS
+    - from: mcp_service
+      to: kbs_volume_data
+      protocol: file
+    - from: seed_job
+      to: kbs_volume_data
+      protocol: file
+    - from: mcp_service
+      to: llm_model
+      protocol: HTTPS
