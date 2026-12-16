@@ -6,7 +6,8 @@
   <default remote="github" revision="main" sync-j="2" />
 
   <!-- Store de documentos estructurados (Markdown <-> Pydantic). -->
-  <project name="sldb" path="sldb" revision="main" />
+  <!-- Fijado a un commit: sldb main cambió su API (add_model sin actor) el 2026-12-15. -->
+  <project name="sldb" path="sldb" revision="6ab01b8085f7cbf5908a5a07c6481dee69460264" />
   <!-- SHRDLU sobre un mundo sldb; depende de sldb. -->
-  <project name="pron" path="pron" revision="master" />
+  <project name="pron" path="pron" revision="a0c4100ca43fa44d583205b7ba5c0f32fe7d5eb3" />
 </manifest>

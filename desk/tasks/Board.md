@@ -1,11 +1,15 @@
 ---
+sldb:
+  by: agent
+  at: '2026-12-15T22:30:57Z'
+  authority: generated
+  via: save_document_payload
 # board-xxx
 id: board-001
 # Affected workspace or domain
 scope: desk
 # List of task-xxx paths
-tasks:
-- desk/tasks/task-package-kb-agent-as-reusable-runtime-plus-pack.md
+tasks: []
 # List of pill-xxx paths
 pills:
 - desk/contexts/pills.md
@@ -14,9 +18,10 @@ rituals:
 - desk/rituals/execution.md
 - desk/rituals/testing.md
 - desk/rituals/closeout.md
-# e.g., system:sldb, workspace:desk
-tags:
-- workspace:desk
+# DAG phases: id, tasks, integration
+phases: []
+# e.g., system:sldb
+tags: []
 ---
 
 # Tutor APOE Board
@@ -40,5 +45,3 @@ _Add short operational notes about the current routed set._
 ## Task Details
 
 _Generated from the task references above._
-
-- Package KB agent as reusable runtime plus pack [active] - Triage and resolve the inbox message promoted from `desk/inbox/20260820-185005-suggestion-package-kb-agent-as-reusable-runtime-plus-pack.md`.
