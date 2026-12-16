@@ -1,0 +1,35 @@
+---
+config:
+  layout: elk
+  flowchart:
+    curve: linear
+---
+%% spec2viz: generated from docs/diagrams/specs/deployment.local-docker.yml; do not edit, run `spec2viz diagram validate docs/diagrams/specs/deployment.local-docker.yml` and re-render
+flowchart TD
+    subgraph browser ["Navegador (persona usuaria, misma máquina o red local)"]
+        workspace_ui["Workspace app.html + wiki React compilada (src/tutor/static/wiki)"]
+    end
+    subgraph local_host ["Host local — tutor web 127.0.0.1:8300 (install.sh)"]
+        tutor_web["FastAPI/uvicorn tutor web :8300 (src/tutor/web.py + cli.py web)"]
+        kb_viewer["Visor scripts/kb.py serve en puerto libre loopback (tutor.modules)"]
+        wiki_sldb_serve["sldb serve de la KB loopback o con clave (tutor.wiki)"]
+        apos_kb_local["KB sldb en disco (kbs/apos/.sldb, generada desde desk/atoms)"]
+    end
+    subgraph docker_host ["Docker (docker/Dockerfile + docker-compose.yml)"]
+        mcp_service["tutor-mcp --http 0.0.0.0:8200 (FastMCP; Bearer si TUTOR_MCP_TOKEN)"]
+        seed_job["seed: copia kbs/apos al volumen y corre tutor.kb_build (perfil seed)"]
+    end
+    subgraph kbs_volume ["Volumen Docker kbs (/data/kbs)"]
+        kbs_volume_data["KBs persistentes del servicio MCP (TUTOR_KBS_ROOT=/data/kbs)"]
+    end
+    subgraph model_provider ["Proveedor de modelo (provider:model, con clave; test/hash sin red)"]
+        llm_model["Modelo LLM por provider:model (resolve_model; test = sin red)"]
+    end
+    workspace_ui -->|"HTTP"| tutor_web
+    tutor_web -->|"HTTP loopback (puerto libre)"| kb_viewer
+    tutor_web -->|"HTTP loopback o con clave"| wiki_sldb_serve
+    tutor_web -->|"file"| apos_kb_local
+    tutor_web -->|"HTTPS"| llm_model
+    mcp_service -->|"file"| kbs_volume_data
+    seed_job -->|"file"| kbs_volume_data
+    mcp_service -->|"HTTPS"| llm_model

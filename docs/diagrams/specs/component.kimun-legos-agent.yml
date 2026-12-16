@@ -1,0 +1,90 @@
+id: component.kimun-legos-agent
+title: Agente kimun/legos (agent.tutor-apos, solo lectura)
+type: component
+version: "0.1"
+data:
+  nodes:
+    AgentKimun:
+      label: "agent.tutor-apos (kimun/agents.clj; estado received, can-read own)"
+      kind: core
+      contains:
+        - PieceDecide
+        - PieceKnowledgeRead
+        - PieceGoalVerify
+        - PieceExplainCompose
+        - PieceAposExplore
+    PieceDecide:
+      label: "piece.decide (legos vendorizado; decide el próximo paso)"
+      kind: core
+    PieceKnowledgeRead:
+      label: "piece.knowledge-read (legos; lee los atoms elegidos)"
+      kind: core
+    PieceGoalVerify:
+      label: "piece.goal-verify (legos; verifica el goal/criterios del turno)"
+      kind: core
+    PieceExplainCompose:
+      label: "piece.explain-compose (legos; compone la respuesta)"
+      kind: core
+    PieceAposExplore:
+      label: "piece.apos-explore propia (components/apos-explore; kimun search filtrada)"
+      kind: core
+    KimunProject:
+      label: "Proyecto kimun apos (kimun/packages/apos/{onto,docs})"
+      kind: boundary
+    KimunKB:
+      label: "KB kimun (kbs/apos-kimun) generada desde desk/atoms"
+      kind: database
+    KimunSearch:
+      label: "Búsqueda kimun search-terms K6 (corpus/search-terms-in-db)"
+      kind: core
+    Vendored:
+      label: "third_party/kimun + third_party/legos (pineados en ORIGEN.md)"
+      kind: boundary
+    EvalTasks:
+      label: "Eval del agente (kimun/eval/tasks.edn; 28 tareas, cited_and_read)"
+      kind: boundary
+  edges:
+    - from: AgentKimun
+      to: PieceAposExplore
+      relation: uses
+      label: "uses piece.apos-explore (solo lectura: sin knowledge-write ni fs-*)"
+    - from: AgentKimun
+      to: PieceDecide
+      relation: uses
+      label: uses piece.decide
+    - from: AgentKimun
+      to: PieceKnowledgeRead
+      relation: uses
+      label: uses piece.knowledge-read
+    - from: AgentKimun
+      to: PieceGoalVerify
+      relation: uses
+      label: uses piece.goal-verify
+    - from: AgentKimun
+      to: PieceExplainCompose
+      relation: uses
+      label: uses piece.explain-compose
+    - from: PieceAposExplore
+      to: KimunSearch
+      relation: calls
+      label: "search-terms {:class apos.onto/KnowledgeAtom :k 8} → {id,title,score,tags}"
+    - from: KimunSearch
+      to: KimunKB
+      relation: reads
+      label: "grafo vivo del mundo (solo KnowledgeAtom y subclases)"
+    - from: PieceKnowledgeRead
+      to: KimunKB
+      relation: reads
+      label: "lee los hits elegidos (knowledge-read del turno)"
+    - from: KimunProject
+      to: KimunKB
+      relation: produces
+      label: "declare generate (bb generate / generate-check 315/315)"
+    - from: AgentKimun
+      to: Vendored
+      relation: depends_on
+      label: "bb setup-legos espeja piezas; kimun.lock.edn las pinea"
+    - from: EvalTasks
+      to: AgentKimun
+      relation: evaluates
+      label: "bb eval (fuera de cobertura h07/h08: abstención «No alcanza»)"

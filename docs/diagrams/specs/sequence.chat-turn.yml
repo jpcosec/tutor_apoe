@@ -1,64 +1,71 @@
 id: sequence.chat-turn
-title: Chat Turn with Deterministic Mesa
+title: Turno de chat en tutor web (mesa + agente pydantic-ai)
 type: sequence
-version: "0.1"
+version: "0.2"
 data:
   participants:
     - id: User
       kind: actor
-    - id: ChatApp
+    - id: WebApp
       kind: component
-    - id: Storage
+    - id: Conversation
+      kind: component
+    - id: MesaBuilder
+      kind: component
+    - id: KnowledgeBase
       kind: boundary
-    - id: MesaCompiler
+    - id: AgentLLM
       kind: component
-    - id: Pack
+    - id: TutorTools
       kind: boundary
-    - id: Responder
-      kind: component
-    - id: Gemini
+    - id: ModelProvider
       kind: boundary
   messages:
     - from: User
-      to: ChatApp
-      message: POST /api/chat (message, user_id, conversation_id)
-    - from: ChatApp
-      to: Storage
-      message: ensure_user / ensure_conversation
+      to: WebApp
+      message: "POST /api/chat {message, conversation_id} (identidad = cookie HttpOnly tutor_owner)"
       kind: sync
-    - from: ChatApp
-      to: Storage
-      message: get_conversation_turns (previous turn)
+    - from: WebApp
+      to: WebApp
+      message: "tope diario por dueño/IP (TUTOR_CHAT_DAILY_LIMIT[_IP]); 429 si excede"
       kind: sync
-    - from: ChatApp
-      to: MesaCompiler
-      message: compile(query, previous_turn)
+    - from: WebApp
+      to: Conversation
+      message: "ask(message) — crea Conversation si no existe (estado en memoria)"
       kind: sync
-    - from: MesaCompiler
-      to: Pack
-      message: load atoms + rules
+    - from: Conversation
+      to: MesaBuilder
+      message: "build_context(kb, question, previous_turn) (agent.py answer)"
       kind: sync
-    - from: MesaCompiler
-      to: ChatApp
-      message: mesa + prompt_mesa
+    - from: MesaBuilder
+      to: KnowledgeBase
+      message: "ContextRouter.route: candidatos por kb.rank en la proyección del rol"
+      kind: sync
+    - from: MesaBuilder
+      to: Conversation
+      message: "mesa {atom_ids, items, reasoning_log} (recorte k, retención, expansión)"
       kind: reply
-    - from: ChatApp
-      to: Responder
-      message: build_prompt(prompt_mesa)
+    - from: Conversation
+      to: AgentLLM
+      message: "build_agent + run_sync (AgentDoc framing/instructions + mesa como sistema)"
       kind: sync
-    - from: Responder
-      to: Gemini
-      message: generate_content(gemini-2.5-flash)
+    - from: AgentLLM
+      to: TutorTools
+      message: "show_atom(id) / explore(query) si el modelo los pide"
       kind: sync
-    - from: Gemini
-      to: Responder
-      message: answer text
+    - from: TutorTools
+      to: KnowledgeBase
+      message: "KbReader visible (solo la proyección del rol)"
+      kind: sync
+    - from: AgentLLM
+      to: ModelProvider
+      message: "generate provider:model (test = ScriptedModel, sin red)"
+      kind: sync
+    - from: ModelProvider
+      to: AgentLLM
+      message: "texto con citas [atom-…] (o tool calls)"
       kind: reply
-    - from: ChatApp
-      to: Storage
-      message: save_turn(mesa, answer)
-      kind: sync
-    - from: ChatApp
+    - from: WebApp
       to: User
-      message: turn (turn_id, mesa, assistant_message)
+      message: "{user_id (rótulo), conversation_id, turn {assistant_message, mesa adaptada}}"
       kind: reply

@@ -1,0 +1,12 @@
+;; Ported from spec2viz/notations/reflection.yml (kimun.lib.notation.notation).
+;; Notacion builtin de spec2viz: grafo semantico sobre un spec `type: reflection`.
+;; Nodos con `kind` y aristas con relacion libre; el link comodin dibuja todas las relaciones.
+{:name "reflection"
+ :projection {:rules "notation-contract §4-§6 con la notación reflection" :conserves :part}
+ :title "Reflection graph"
+ :diagram_type "reflection"
+ :level "types"
+ :layout {:kind "graph" :direction "LR"}
+ :glyphs [{:id "boundary" :title "Boundary" :model "SpecNodeDoc" :where "kind = \"boundary\"" :shape "boundary-box" :label "{title}" :function "boundary"}
+          {:id "node" :title "Node" :model "SpecNodeDoc" :shape "box" :label "{title}" :keyword "«{kind}»" :function "node"}]
+ :links [{:id "relation" :title "Relation" :relation "*" :draw "line" :line "solid" :target_end "open-arrow" :label "{relation_type} {notes}"}]}

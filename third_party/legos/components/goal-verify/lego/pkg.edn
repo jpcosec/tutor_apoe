@@ -1,0 +1,1 @@
+{:id legos.lego/goal-verify, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "goal-verify.clj", :sha256 "8a5dafa37af0f87542d297a84ea456851100f65c908dc64170d6fd692156c90a"}

@@ -50,6 +50,7 @@ COPY scripts ./scripts
 COPY web ./web
 COPY tests ./tests
 COPY benchmarks ./benchmarks
+COPY docs/diagrams ./docs/diagrams
 # Reglas léxicas del runtime viejo: baseline `heuristic` del benchmark.
 COPY apps/kb_agent/packs/apos ./apps/kb_agent/packs/apos
 RUN test -f src/tutor/static/wiki/index.html

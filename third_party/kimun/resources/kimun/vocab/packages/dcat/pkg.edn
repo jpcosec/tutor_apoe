@@ -1,0 +1,23 @@
+{:ring 1,
+ :source-sha256
+ "d1624d3bbf364f6fc1d43b9a188bbb9e67639b1a7d46a5cb7ea3f5d47d02b62f",
+ :source "resources/kimun/vocab/sources/dcat.ttl",
+ :requires
+ #:vocab{dcterms "1.0.0",
+         foaf "1.0.0",
+         org "1.0.0",
+         owl "1.0.0",
+         prov "1.0.0",
+         rdf "1.0.0",
+         rdfs "1.0.0",
+         skos "1.0.0",
+         vann "1.0.0",
+         vcard "1.0.0"},
+ :id vocab/dcat,
+ :iri "http://www.w3.org/ns/dcat#",
+ :entry "kimun/vocab/dcat.clj",
+ :provides {:ontologies [vocab/dcat]},
+ :sha256
+ "a23978ade2dee9351e96be8782e75b0d3b98d9e6ba961e5b07377c0daabdc497",
+ :default-prefix "dcat",
+ :version "1.0.0"}

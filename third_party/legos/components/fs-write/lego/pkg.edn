@@ -1,0 +1,1 @@
+{:id legos.lego/fs-write, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "fs-write.clj", :sha256 "e3837d6425804e5c69cfccded4330f0b01f194c6b4764eef3fcb845d2e7e3a01"}

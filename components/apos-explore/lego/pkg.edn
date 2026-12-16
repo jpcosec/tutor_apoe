@@ -1,0 +1,1 @@
+{:id legos.lego/apos-explore, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "apos-explore.clj", :sha256 "d04eab9946648f43bf37574a27dbcc38e2da845b65a53929990cf0a6e809f6da"}

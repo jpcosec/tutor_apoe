@@ -1,0 +1,20 @@
+{:ring 1,
+ :source-sha256
+ "3e01f89a17475a88f8b1606ca0fae04800d34dbbf93adc6db12dc30929848729",
+ :source "resources/kimun/vocab/sources/org.ttl",
+ :requires
+ #:vocab{dcterms "1.0.0",
+         foaf "1.0.0",
+         owl "1.0.0",
+         prov "1.0.0",
+         rdf "1.0.0",
+         rdfs "1.0.0",
+         skos "1.0.0"},
+ :id vocab/org,
+ :iri "http://www.w3.org/ns/org#",
+ :entry "kimun/vocab/org.clj",
+ :provides {:ontologies [vocab/org]},
+ :sha256
+ "2d18e87823d98a436c8fc137a72d621fe776111a366af85dd2e5e65e2431568d",
+ :default-prefix "org",
+ :version "1.0.0"}

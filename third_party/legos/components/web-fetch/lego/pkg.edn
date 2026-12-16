@@ -1,0 +1,1 @@
+{:id legos.lego/web-fetch, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "web-fetch.clj", :sha256 "48216693cfe6eac1b57597ccf95618fb3f88f0034afe3ec0718266fdebfe78f1"}

@@ -1,0 +1,1 @@
+{:id legos.lego/fs-delete, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "fs-delete.clj", :sha256 "417a8e62e654e392f017c2522910139d967c83889f645c9b6a82659aa0e7f38a"}

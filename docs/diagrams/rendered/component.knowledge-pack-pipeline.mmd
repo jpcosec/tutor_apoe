@@ -1,15 +1,31 @@
-graph TD
-    Sources["Source documents (PDF, notes)"]
-    StructuredDocs["Structured Markdown atoms (desk/atoms)"]
-    SLDB["SLDB store (.sldb)"]
-    Exporter["Pack exporter (adapter)"]
-    AtomsInventory["atoms.json inventory"]
-    PackConfig["pack config + rules + prompt policy"]
-    Runtime["KB Agent Runtime"]
-    Sources -->|extract atoms| StructuredDocs
-    StructuredDocs -->|parse/validate/index| SLDB
-    SLDB -->|find + docs show| Exporter
-    Exporter -->|export inventory| AtomsInventory
-    PackConfig -->|pack bundle| AtomsInventory
-    AtomsInventory -->|load pack| Runtime
-    PackConfig -->|load config| Runtime
+---
+config:
+  layout: elk
+  flowchart:
+    curve: linear
+---
+%% spec2viz: generated from docs/diagrams/specs/component.knowledge-pack-pipeline.yml; do not edit, run `spec2viz diagram validate docs/diagrams/specs/component.knowledge-pack-pipeline.yml` and re-render
+flowchart TD
+    Sources["Fuentes PDF/texto (pypdf; .md/.txt siempre)"]
+    Ingest["Ingesta sin LLM (ingest.py ingest_file/chunk_text → SourceDoc/SourceChunk)"]
+    Outline["Esquema de la fuente (outline.py → SourceOutline ingest/toc-*.md)"]
+    AtomsSource["Átomos fuente Markdown (desk/atoms; se gobiernan con deskops)"]
+    KbBuilder["Constructor tutor.kb_build (tutor kb build: lee, planifica, escribe, valida, indexa)"]
+    SldbStore["Store sldb de la KB Python (kbs/apos/.sldb)"]
+    Anchor["Anclaje (anchor.py: embedding Hash/fastembed + Jev; caché .cache/anchors.json)"]
+    Preserved["Carpetas conservadas (agent/ sembrada una vez; ingest/ y proposed/)"]
+    KimunDocs["Proyecto kimun apos/docs (kimun/packages/apos) — generación paralela"]
+    KimunKB["KB kimun generada (kbs/apos-kimun)"]
+    Runtime["Consumidores (tutor web / tutor-mcp abren la KB con world.open_kb)"]
+    Sources -->|"read_pdf_pages / lectura de texto"| Ingest
+    Ingest -->|"KbWriter.write_many SourceDoc+SourceChunk (fuera del índice y de la proyección)"| SldbStore
+    SldbStore -->|"ensure_outline sobre cada SourceDoc (enrich de kb_build)"| Outline
+    Outline -->|"tramo por capítulo/sección para candidatas"| Anchor
+    AtomsSource -->|"read_atoms/parse_atom desde desk/atoms"| KbBuilder
+    KbBuilder -->|"write_kb vía sldb.api (init_store/add_model/create_document)"| SldbStore
+    KbBuilder -->|"enrich(anchor=True) tras escribir"| Anchor
+    Anchor -->|"procedencia anclada (páginas, excerpt, chunk_ids) o unanchored"| SldbStore
+    KbBuilder -->|"conserva y re-registra agent/, ingest/, proposed/"| Preserved
+    SldbStore -->|"open_kb / KnowledgeBase.open (embedder hash por defecto)"| Runtime
+    AtomsSource -->|"lee desk/atoms/**/*.md sin tocar la fuente (bb generate)"| KimunDocs
+    KimunDocs -->|"declare generate → kbs/apos-kimun (equivalente a kbs/apos)"| KimunKB

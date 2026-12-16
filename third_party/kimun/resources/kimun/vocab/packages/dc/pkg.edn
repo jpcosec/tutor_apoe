@@ -1,0 +1,14 @@
+{:ring 1,
+ :source-sha256
+ "ffb46b7a21e40344b93bc4ad2e6808b24dd53e261995ec3a926df6bcd87bbfa5",
+ :source "resources/kimun/vocab/sources/dc.ttl",
+ :requires
+ #:vocab{dcterms "1.0.0", rdf "1.0.0", rdfs "1.0.0", skos "1.0.0"},
+ :id vocab/dc,
+ :iri "http://purl.org/dc/elements/1.1/",
+ :entry "kimun/vocab/dc.clj",
+ :provides {:ontologies [vocab/dc]},
+ :sha256
+ "b064dc4a730a792e28ba78a04444239d92f5c912e889f327bef1687dddf5361a",
+ :default-prefix "dc",
+ :version "1.0.0"}

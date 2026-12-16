@@ -1,0 +1,1 @@
+{:id legos.lego/fs-grep, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "fs-grep.clj", :sha256 "4a4ce8100106cb2209412d08bbd548912c414d6aefb4ca5f18e07962d5f6b7d9"}

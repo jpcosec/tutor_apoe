@@ -1,0 +1,90 @@
+;; Legos en Clojure sobre Kimun como libreria, organizado como workspace Polylith.
+;; El host es Babashka (como en Kimun): sci, babashka.fs/process y cheshire
+;; vienen con bb; por eso deps.edn solo declara paths y Clojure, igual que
+;; el deps.edn de Kimun. Para correr en JVM hay que agregar sci/fs/process.
+;; Este es el proyecto `development` de Polylith: todos los bricks juntos.
+{:aliases
+ {:dev {:extra-paths ["development/src" "kimun/packages/legos/cli/src"]
+        :extra-deps {org.clojure/clojure {:mvn/version "1.12.8"}
+                     kimun/kimun {:local/root "../kimun"}
+                     poly/agent {:local/root "components/agent"}
+                     poly/contracts {:local/root "components/contracts"}
+                     poly/drivers {:local/root "components/drivers"}
+                     poly/fork {:local/root "components/fork"}
+                     poly/grants {:local/root "components/grants"}
+                     poly/jev {:local/root "components/jev"}
+                     poly/llm {:local/root "components/llm"}
+                     poly/loop {:local/root "components/loop"}
+                     poly/providers {:local/root "components/providers"}
+                     poly/records {:local/root "components/records"}
+                     poly/registry {:local/root "components/registry"}
+                     poly/store {:local/root "components/store"}
+                     poly/turn {:local/root "components/turn"}
+                     poly/output {:local/root "components/output"}
+                     poly/compose {:local/root "components/compose"}
+                     poly/world {:local/root "components/world"}
+                     poly/jev-choose {:local/root "components/jev-choose"}
+                     poly/decide {:local/root "components/decide"}
+                     poly/effect-undo {:local/root "components/effect-undo"}
+                     poly/fs-delete {:local/root "components/fs-delete"}
+                     poly/fs-edit {:local/root "components/fs-edit"}
+                     poly/fs-write {:local/root "components/fs-write"}
+                     poly/fs-grep {:local/root "components/fs-grep"}
+                     poly/fs-list {:local/root "components/fs-list"}
+                     poly/fs-read {:local/root "components/fs-read"}
+                     poly/kit {:local/root "components/kit"}
+                     poly/goal-verify {:local/root "components/goal-verify"}
+                     poly/knowledge-write {:local/root "components/knowledge-write"}
+                     poly/knowledge-read {:local/root "components/knowledge-read"}
+                     poly/explain-compose {:local/root "components/explain-compose"}
+                     poly/copy-text {:local/root "components/copy-text"}
+                     poly/web-search {:local/root "components/web-search"}
+                     poly/web-fetch {:local/root "components/web-fetch"}
+                     poly/lego {:local/root "components/lego"}
+                     poly/lego-inspect {:local/root "components/lego-inspect"}
+                     poly/lego-encapsulate {:local/root "components/lego-encapsulate"}
+                     poly/agent-cli {:local/root "bases/agent-cli"}
+                     poly/chat {:local/root "bases/chat"}
+                     poly/docs-build {:local/root "bases/docs-build"}
+                     poly/eval {:local/root "bases/eval"}
+                     poly/web {:local/root "bases/web"}}}
+  :test {:extra-paths ["components/agent/test"
+                       "components/contracts/test"
+                       "components/drivers/test"
+                       "components/fork/test"
+                       "components/jev/test"
+                       "components/llm/test"
+                       "components/loop/test"
+                       "components/providers/test"
+                       "components/records/test"
+                       "components/registry/test"
+                       "components/store/test"
+                       "components/turn/test"
+                       "components/compose/test"
+                       "components/output/test"
+                       "components/jev-choose/test"
+                       "components/decide/test"
+                       "components/effect-undo/test"
+                       "components/fs-delete/test"
+                       "components/fs-edit/test"
+                       "components/fs-write/test"
+                       "components/fs-grep/test"
+                       "components/fs-list/test"
+                       "components/fs-read/test"
+                       "components/kit/test"
+                       "components/goal-verify/test"
+                       "components/knowledge-write/test"
+                       "components/knowledge-read/test"
+                       "components/explain-compose/test"
+                       "components/copy-text/test"
+                       "components/web-search/test"
+                       "components/web-fetch/test"
+                       "components/lego/test"
+                       "components/lego-encapsulate/test"
+                       "components/lego-inspect/test"
+                       "bases/agent-cli/test"
+                       "bases/chat/test"
+                       "bases/docs-build/test"
+                       "bases/eval/test"
+                       "bases/web/test"
+                       "projects/legos/test"]}}}

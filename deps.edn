@@ -1,0 +1,53 @@
+;; El tutor como proyecto kimun (paquetes apos/onto y apos/docs) mas su agente
+;; legos (kimun/agents.clj, agent.tutor-apos). Kimun y legos van vendorizados
+;; en third_party/kimun y third_party/legos (pines en sus ORIGEN.md), con rutas
+;; relativas a este repo. Para desarrollar contra un checkout de legos,
+;; anteponer -Sdeps '{:deps {<lib> {:local/root "<ruta>"}}}' por cada lib
+;; (alias :legos) o exportar LEGOS_ROOT para las tareas bb.
+;; El host real es Babashka (como en kimun y legos): este deps.edn es para editores/JVM.
+{:paths ["kimun/packages/apos/onto/src"
+         "kimun/packages/apos/docs/src"
+         "components/apos-explore/src"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.8"}
+        kimun/kimun {:local/root "third_party/kimun"}}
+ :aliases
+ {:legos {:extra-deps {
+                     legos/agent {:local/root "third_party/legos/components/agent"}
+                     legos/compose {:local/root "third_party/legos/components/compose"}
+                     legos/contracts {:local/root "third_party/legos/components/contracts"}
+                     legos/copy-text {:local/root "third_party/legos/components/copy-text"}
+                     legos/decide {:local/root "third_party/legos/components/decide"}
+                     legos/drivers {:local/root "third_party/legos/components/drivers"}
+                     legos/effect-undo {:local/root "third_party/legos/components/effect-undo"}
+                     legos/explain-compose {:local/root "third_party/legos/components/explain-compose"}
+                     legos/fork {:local/root "third_party/legos/components/fork"}
+                     legos/fs-delete {:local/root "third_party/legos/components/fs-delete"}
+                     legos/fs-edit {:local/root "third_party/legos/components/fs-edit"}
+                     legos/fs-grep {:local/root "third_party/legos/components/fs-grep"}
+                     legos/fs-list {:local/root "third_party/legos/components/fs-list"}
+                     legos/fs-read {:local/root "third_party/legos/components/fs-read"}
+                     legos/fs-write {:local/root "third_party/legos/components/fs-write"}
+                     legos/goal-verify {:local/root "third_party/legos/components/goal-verify"}
+                     legos/grants {:local/root "third_party/legos/components/grants"}
+                     legos/jev {:local/root "third_party/legos/components/jev"}
+                     legos/jev-choose {:local/root "third_party/legos/components/jev-choose"}
+                     legos/kit {:local/root "third_party/legos/components/kit"}
+                     legos/knowledge-read {:local/root "third_party/legos/components/knowledge-read"}
+                     legos/knowledge-write {:local/root "third_party/legos/components/knowledge-write"}
+                     legos/lego {:local/root "third_party/legos/components/lego"}
+                     legos/lego-encapsulate {:local/root "third_party/legos/components/lego-encapsulate"}
+                     legos/lego-inspect {:local/root "third_party/legos/components/lego-inspect"}
+                     legos/llm {:local/root "third_party/legos/components/llm"}
+                     legos/loop {:local/root "third_party/legos/components/loop"}
+                     legos/output {:local/root "third_party/legos/components/output"}
+                     legos/providers {:local/root "third_party/legos/components/providers"}
+                     legos/records {:local/root "third_party/legos/components/records"}
+                     legos/registry {:local/root "third_party/legos/components/registry"}
+                     legos/store {:local/root "third_party/legos/components/store"}
+                     legos/turn {:local/root "third_party/legos/components/turn"}
+                     legos/web-fetch {:local/root "third_party/legos/components/web-fetch"}
+                     legos/web-search {:local/root "third_party/legos/components/web-search"}
+                     legos/world {:local/root "third_party/legos/components/world"}
+                     legos/eval {:local/root "third_party/legos/bases/eval"}
+                    }}
+  :test {:extra-paths ["components/apos-explore/test"]}}}

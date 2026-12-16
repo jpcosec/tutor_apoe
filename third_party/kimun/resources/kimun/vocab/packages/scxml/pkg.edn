@@ -1,0 +1,11 @@
+{:ring 1,
+ :source "https://www.w3.org/TR/2015/REC-scxml-20150901/",
+ :requires #:vocab{rdf "1.0.0", rdfs "1.0.0"},
+ :id vocab/scxml,
+ :iri "http://www.w3.org/2005/07/scxml#",
+ :entry "kimun/vocab/scxml.clj",
+ :provides {:ontologies [vocab/scxml]},
+ :sha256
+ "32ebc43db3bd69e3378e5225c0ec72b13de3476e8f8f6902b0d61aa3b44e69ed",
+ :default-prefix "scxml",
+ :version "1.0.0"}

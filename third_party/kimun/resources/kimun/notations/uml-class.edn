@@ -1,0 +1,101 @@
+;; Ported from spec2viz/notations/uml-class.yml (kimun.lib.notation.notation).
+;; Notacion builtin de spec2viz: diagrama de clases UML sobre un spec `type: class`.
+;;
+;; Los elementos sincronizados son SpecNodeDoc con `kind` (class, interface, abstract, record,
+;; protocol, enum) y `data.attributes` / `data.methods`; las relaciones son los RelationDoc
+;; con el `relation` del spec. El primer glifo cuyo `where` casa gana; el ultimo, sin `where`,
+;; es el glifo por defecto. Los paquetes UML (`data.packages` del spec) son SpecNodeDoc de la
+;; coleccion `packages`: se dibujan con la forma `package` y anidan sus clases y subpaquetes con
+;; `contains` (draw: nest); su estilo sale de `style.kinds` por el `kind` del paquete.
+{:name "uml-class"
+ :projection {:rules "notation-contract §4-§6 con la notación uml-class" :conserves :part}
+ :title "UML class diagram"
+ :diagram_type "class"
+ :level "types"
+ :layout {:kind "graph" :direction "TB"}
+ :glyphs [{:id "package" :title "Package" :model "SpecNodeDoc" :where "collection = \"packages\"" :shape "package" :label "{title}" :function "package"}
+          {:id "interface"
+           :title "Interface"
+           :model "SpecNodeDoc"
+           :where "kind = \"interface\""
+           :shape "class-box"
+           :keyword "«interface»"
+           :label "{title}"
+           :compartments ["data.attributes" "data.methods"]
+           :function "interface"}
+          {:id "protocol"
+           :title "Protocol"
+           :model "SpecNodeDoc"
+           :where "kind = \"protocol\""
+           :shape "class-box"
+           :keyword "«protocol»"
+           :label "{title}"
+           :compartments ["data.attributes" "data.methods"]
+           :function "interface"}
+          {:id "abstract"
+           :title "Abstract class"
+           :model "SpecNodeDoc"
+           :where "kind = \"abstract\""
+           :shape "class-box"
+           :label "{title}"
+           :label_style "italic"
+           :compartments ["data.attributes" "data.methods"]
+           :function "class"}
+          {:id "enum"
+           :title "Enumeration"
+           :model "SpecNodeDoc"
+           :where "kind = \"enum\""
+           :shape "class-box"
+           :keyword "«enumeration»"
+           :label "{title}"
+           :compartments ["data.attributes"]
+           :function "enum"}
+          {:id "record"
+           :title "Record"
+           :model "SpecNodeDoc"
+           :where "kind = \"record\""
+           :shape "class-box"
+           :keyword "«record»"
+           :label "{title}"
+           :compartments ["data.attributes" "data.methods"]
+           :function "class"}
+          {:id "class"
+           :title "Class"
+           :model "SpecNodeDoc"
+           :shape "class-box"
+           :label "{title}"
+           :compartments ["data.attributes" "data.methods"]
+           :function "class"}]
+ :links [{:id "contains" :title "Contains" :relation "contains" :draw "nest"}
+         {:id "inheritance" :title "Generalization" :relation "inheritance" :draw "line" :line "solid" :target_end "hollow-triangle"}
+         {:id "realization" :title "Realization" :relation "realization" :draw "line" :line "dashed" :target_end "hollow-triangle"}
+         {:id "composition"
+          :title "Composition"
+          :relation "composition"
+          :draw "line"
+          :line "solid"
+          :source_label "{from_multiplicity}"
+          :target_label "{to_multiplicity}"
+          :source_end "filled-diamond"
+          :target_end "none"
+          :label "{notes}"}
+         {:id "aggregation"
+          :title "Aggregation"
+          :relation "aggregation"
+          :draw "line"
+          :line "solid"
+          :source_label "{from_multiplicity}"
+          :target_label "{to_multiplicity}"
+          :source_end "hollow-diamond"
+          :target_end "none"
+          :label "{notes}"}
+         {:id "association"
+          :title "Association"
+          :relation "association"
+          :draw "line"
+          :line "solid"
+          :source_label "{from_multiplicity}"
+          :target_label "{to_multiplicity}"
+          :target_end "open-arrow"
+          :label "{notes}"}
+         {:id "dependency" :title "Dependency" :relation "dependency" :draw "line" :line "dashed" :target_end "open-arrow" :label "{notes}"}]}

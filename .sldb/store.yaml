@@ -315,6 +315,8 @@ include:
   paths:
   - desk/inbox/20261018-130325-suggestion-migraci-n-deskops-atoms-sin-five-wh-one-plus-impiden-stores-check.md
   - desk/inbox/20261215-211723-alert-correcci-n-isa-no-es-builtin-en-declaraciones-usar-rdf-type.md
+  - desk/inbox/20261215-213121-suggestion-isa-ya-es-builtin-en-declaraciones.md
+  - desk/inbox/20261215-215326-suggestion-hecho-search-eval-y-title-desde-string-suelto.md
 - model: PillDoc
   paths:
   - desk/contexts/pill-guardrail-kb-agent-packaging.md

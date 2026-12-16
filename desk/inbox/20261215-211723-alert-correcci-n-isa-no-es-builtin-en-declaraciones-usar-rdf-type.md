@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T00:17:24Z'
+  at: '2026-12-16T01:21:54Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 # unclear | suggestion | alert
 kind: alert
 # e.g., other_repo
@@ -13,11 +13,13 @@ target_project: tutor_apoe
 # ISO 8601 timestamp
 created_at: '2026-12-15T21:17:23'
 # open | closed
-status: open
+status: closed
 # project identity that acknowledged the note
+acknowledged_by: tutor_apoe
 # ISO 8601 timestamp, set when acknowledged
+acknowledged_at: '2026-12-15T22:21:54'
 # why the note was acknowledged; empty when no reason was given
-ack_reason: ''
+ack_reason: 'Aplicado: el paquete apos usa rdf/type de vocab.rdf (PR #17)'
 # conversation thread/message the note came from, e.g. #hilo/1234
 ---
 

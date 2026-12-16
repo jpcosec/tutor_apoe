@@ -1,0 +1,1 @@
+{:id legos.lego/explain-compose, :ring 3, :version "0.1.0", :requires {legos/onto "0.1.0"}, :entry "explain-compose.clj", :sha256 "99d5bd82cd18a5544225d00174997c88a8af4d4b64666988cece1e81df8f9508"}
