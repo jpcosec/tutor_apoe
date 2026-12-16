@@ -1,10 +1,59 @@
-;; Spike paso 1 (kimun): el tutor como paquete kimun.
-;; kimun se referencia por ruta local absoluta SOLO en este spike; para
-;; vendorizarlo como legos hay que copiar components/*/src + resources de un
-;; commit de kimun a third_party/kimun con su deps.edn de paths (ver
-;; third_party/kimun/VENDORED.md en legos y el informe del spike).
-;; El host real es Babashka (como en kimun): este deps.edn es para editores/JVM.
+;; El tutor como proyecto kimun (paquetes apos/onto y apos/docs) mas su agente
+;; legos (kimun/agents.clj, agent.tutor-apos). Kimun va vendorizado en
+;; third_party/kimun
+;; (ruta relativa). Legos es PRIVADO y este repo es publico: NO se vendoriza; se usa
+;; por ruta local configurable. Las tareas bb leen $LEGOS_ROOT, else el archivo no
+;; versionado .legos-root, else el default de abajo; deps.edn (editores/JVM) usa ese
+;; mismo default en el alias :legos: para otra ruta, editarlo localmente o anteponer
+;; -Sdeps '{:deps {<lib> {:local/root "<ruta>"}}}' por cada lib.
+;; El host real es Babashka (como en kimun y legos): este deps.edn es para editores/JVM.
 {:paths ["kimun/packages/apos/onto/src"
-         "kimun/packages/apos/docs/src"]
+         "kimun/packages/apos/docs/src"
+         "components/apos-explore/src"]
  :deps {org.clojure/clojure {:mvn/version "1.12.8"}
-        kimun/kimun {:local/root "/mnt/ssd/proyectos/kimun"}}}
+        kimun/kimun {:local/root "third_party/kimun"}}
+ :aliases
+ {:legos {:extra-deps {
+                     legos/agent {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/agent"}
+                     legos/compose {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/compose"}
+                     legos/contracts {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/contracts"}
+                     legos/copy-text {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/copy-text"}
+                     legos/decide {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/decide"}
+                     legos/drivers {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/drivers"}
+                     legos/effect-undo {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/effect-undo"}
+                     legos/explain-compose {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/explain-compose"}
+                     legos/fork {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/fork"}
+                     legos/fs-delete {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/fs-delete"}
+                     legos/fs-edit {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/fs-edit"}
+                     legos/fs-grep {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/fs-grep"}
+                     legos/fs-list {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/fs-list"}
+                     legos/fs-read {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/fs-read"}
+                     legos/fs-write {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/fs-write"}
+                     legos/goal-verify {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/goal-verify"}
+                     legos/grants {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/grants"}
+                     legos/jev {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/jev"}
+                     legos/jev-choose {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/jev-choose"}
+                     legos/kit {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/kit"}
+                     legos/knowledge-read {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/knowledge-read"}
+                     legos/knowledge-write {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/knowledge-write"}
+                     legos/lego {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/lego"}
+                     legos/lego-encapsulate {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/lego-encapsulate"}
+                     legos/lego-inspect {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/lego-inspect"}
+                     legos/llm {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/llm"}
+                     legos/loop {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/loop"}
+                     legos/output {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/output"}
+                     legos/providers {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/providers"}
+                     legos/records {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/records"}
+                     legos/registry {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/registry"}
+                     legos/store {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/store"}
+                     legos/turn {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/turn"}
+                     legos/web-fetch {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/web-fetch"}
+                     legos/web-search {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/web-search"}
+                     legos/world {:local/root "/mnt/ssd/proyectos/upla/deps/legos/components/world"}
+                     legos/agent-cli {:local/root "/mnt/ssd/proyectos/upla/deps/legos/bases/agent-cli"}
+                     legos/chat {:local/root "/mnt/ssd/proyectos/upla/deps/legos/bases/chat"}
+                     legos/docs-build {:local/root "/mnt/ssd/proyectos/upla/deps/legos/bases/docs-build"}
+                     legos/eval {:local/root "/mnt/ssd/proyectos/upla/deps/legos/bases/eval"}
+                     legos/web {:local/root "/mnt/ssd/proyectos/upla/deps/legos/bases/web"}
+                    }}
+  :test {:extra-paths ["components/apos-explore/test"]}}}

@@ -1,0 +1,4 @@
+{:paths ["src"]
+ :deps {kimun/kimun {:local/root "../../third_party/kimun"}
+        legos/world {:local/root "../../components/world"}}
+ :aliases {:test {:extra-paths ["test"]}}}

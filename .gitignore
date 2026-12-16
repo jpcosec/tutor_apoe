@@ -34,3 +34,17 @@ third_party/pron/
 
 # Estado derivado de kimun (manifiestos de generación; no versionar)
 .kimun/
+
+# Legos como librería local (privado, no vendorizado): raíz configurable y
+# espejo/enlaces que crea `bb setup-legos` (ver docs/agente-kimun-legos.md).
+# OJO: components/<piezas de legos> NO va acá a propósito: el grafo de kimun
+# excluye lo gitignoreado y no sigue symlinks de directorio, así que el espejo
+# local por hardlinks tiene que ser visible para kimun. Nunca commitearlo.
+.legos-root
+kimun.lock.edn
+kimun/packages/legos
+kimun/machine.clj
+# Venv del adaptador semántico de kimun vendorizado (lo crea bb semantic-env de kimun)
+third_party/kimun/adapters/semantic/.venv/
+# Records de la eval de legos
+runs/records/
