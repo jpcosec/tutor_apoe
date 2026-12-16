@@ -177,7 +177,9 @@ describe("Wiki · índice del panel izquierdo", () => {
     mount();
     await ready("Tutor APOS");
     expect(screen.queryByTestId("topology-mindmap")).toBeNull();
-    expect(index().getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Configuración del tutor", "La base · solo lectura"]);
+    // Los títulos de sección ahora los pinta SideNavSection de Astryx (no son <h2>).
+    expect(index().getByText("Configuración del tutor")).toBeTruthy();
+    expect(index().getByText("La base · solo lectura")).toBeTruthy();
     expect(within(screen.getByTestId("wiki-group-agent")).getAllByRole("button").map((b) => b.textContent)).toEqual(["Tutor APOS"]);
     expect(index().getByRole("button", { current: "page" }).textContent).toBe("Tutor APOS");
     const base = within(screen.getByTestId("wiki-generated"));
@@ -271,7 +273,8 @@ describe("Wiki · rechazo de un guardado", () => {
     const alert = await screen.findByTestId("prosa-save-error");
     expect(alert.getAttribute("role")).toBe("alert");
     expect(within(alert).getByText("No se guardó este cambio")).toBeTruthy();
-    expect(alert.querySelector(".wb-aviso__mensaje")!.textContent).toBe(RECHAZO);
+    // El Banner de Astryx puede reordenar el whitespace del mensaje; el texto va intacto.
+    expect(alert.textContent?.replace(/\s+/g, " ")).toContain(RECHAZO.replace(/\s+/g, " "));
     expect(alert.closest("dd")).toBe(campo.closest("dd"));
     fireEvent.click(within(alert).getByRole("button", { name: "Cerrar el aviso" }));
     expect(screen.queryByTestId("prosa-save-error")).toBeNull();

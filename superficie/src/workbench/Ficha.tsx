@@ -6,6 +6,10 @@
  * manda a `POST /save`; el contrato del modelo lo valida SLDB y su rechazo se muestra tal cual.
  */
 import React, { useEffect, useState } from "react";
+import { Button } from "@astryxdesign/core/Button";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Switch } from "@astryxdesign/core/Switch";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import type { FieldSegment } from "../core/contract";
 import type { FrontmatterRow } from "../core/layout";
 import { rootOf } from "../core/paths";
@@ -73,20 +77,25 @@ const Escalar: React.FC<{
   };
 
   return (
-    <input
-      className="wb-ficha__input"
-      type={numero ? "number" : "text"}
-      inputMode={numero ? "numeric" : undefined}
-      aria-label={etiqueta}
-      value={draft}
-      placeholder="—"
-      onChange={(e) => setDraft(e.target.value)}
+    <span
+      className="wb-ficha__inputwrap"
       onBlur={confirmar}
       onKeyDown={(e) => {
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
         if (e.key === "Escape") setDraft(actual);
       }}
-    />
+    >
+      <TextInput
+        label={etiqueta}
+        isLabelHidden
+        type="text"
+        inputMode={numero ? "numeric" : undefined}
+        size="sm"
+        value={draft}
+        placeholder="—"
+        onChange={(v) => setDraft(v)}
+      />
+    </span>
   );
 };
 
@@ -111,24 +120,20 @@ const Lista: React.FC<{
         <span key={`${item}-${i}`} className="wb-ficha__item">
           {String(item)}
           {canEdit && (
-            <button
-              type="button"
-              className="wb-ficha__quitar"
-              aria-label={`Quitar ${item} de ${etiqueta}`}
+            <Button
+              label={`Quitar ${item} de ${etiqueta}`}
+              isIconOnly
+              variant="ghost"
+              size="sm"
+              icon={<span aria-hidden="true">×</span>}
               onClick={() => onCommit(items.filter((_, j) => j !== i))}
-            >
-              ×
-            </button>
+            />
           )}
         </span>
       ))}
       {canEdit && (
-        <input
-          className="wb-ficha__input wb-ficha__input--agregar"
-          aria-label={`Agregar a ${etiqueta}`}
-          value={nuevo}
-          placeholder={items.length === 0 ? `${vacia} · escribe para agregar` : "agregar…"}
-          onChange={(e) => setNuevo(e.target.value)}
+        <span
+          className="wb-ficha__inputwrap wb-ficha__inputwrap--agregar"
           onBlur={agregar}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -136,7 +141,16 @@ const Lista: React.FC<{
               agregar();
             }
           }}
-        />
+        >
+          <TextInput
+            label={`Agregar a ${etiqueta}`}
+            isLabelHidden
+            size="sm"
+            value={nuevo}
+            placeholder={items.length === 0 ? `${vacia} · escribe para agregar` : "agregar…"}
+            onChange={(v) => setNuevo(v)}
+          />
+        </span>
       )}
     </span>
   );
@@ -159,29 +173,31 @@ export const ValorEditable: React.FC<{
 
   if (typeof value === "boolean") {
     return (
-      <label className="wb-ficha__sino">
-        <input
-          type="checkbox"
-          checked={value}
-          disabled={!canEdit}
-          aria-label={etiqueta}
-          onChange={(e) => onCommit(path, e.target.checked)}
+      <span className="wb-ficha__sino">
+        <Switch
+          label={etiqueta}
+          isLabelHidden
+          value={value}
+          isDisabled={!canEdit}
+          onChange={(checked) => onCommit(path, checked)}
         />
         <span>{value ? "Sí" : "No"}</span>
-      </label>
+      </span>
     );
   }
 
   if (opciones && esEscalar(value)) {
     if (!canEdit) return <span className="wb-ficha__valor">{String(value ?? "—")}</span>;
     return (
-      <select className="wb-ficha__input" aria-label={etiqueta} value={String(value ?? "")} onChange={(e) => onCommit(path, e.target.value)}>
-        {opciones.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
-      </select>
+      <Selector
+        label={etiqueta}
+        isLabelHidden
+        size="sm"
+        options={opciones}
+        value={String(value ?? "")}
+        placeholder="—"
+        onChange={(v) => onCommit(path, v)}
+      />
     );
   }
 

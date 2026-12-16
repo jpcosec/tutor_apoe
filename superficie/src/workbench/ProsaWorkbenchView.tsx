@@ -22,6 +22,16 @@ import { AvisoGuardado } from "./AvisoGuardado";
 import { WikiIndex } from "./WikiIndex";
 import { Ficha, ValorEditable, rotulo, tieneEstructura, valorDe, type CampoEsquema } from "./Ficha";
 import { useDocumentEditor } from "../react/useDocumentEditor";
+import { Button } from "@astryxdesign/core/Button";
+import { Heading } from "@astryxdesign/core/Text";
+import {
+  Layout,
+  LayoutContent,
+  LayoutHeader,
+  LayoutPanel,
+} from "@astryxdesign/core/Layout";
+import { Table } from "@astryxdesign/core/Table";
+import { useMediaQuery } from "@astryxdesign/core/hooks";
 import { NotationSvgCanvas } from "./NotationSvgCanvas";
 import { TopologyMindmap } from "./TopologyMindmap";
 
@@ -90,6 +100,8 @@ export function ProsaWorkbenchView({
   const { data, loadError, save, commit, dismiss } = useDocumentEditor(docId);
   const schema = useSchema();
   const [hoveredRefDoc, setHoveredRefDoc] = useState<string | null>(null);
+  // El panel de conexiones de la lectura pasa debajo del contenido en pantallas angostas.
+  const esAngosto = useMediaQuery("(max-width: 900px)", true);
   const [modelDetail, setModelDetail] = useState<ModelDescription | null>(null);
   const [edges, setEdges] = useState<Edge[]>([]);
   useEffect(() => {
@@ -262,60 +274,23 @@ export function ProsaWorkbenchView({
   const soloLectura =
     !isFierros && modelDetail !== null && !resolveFieldAuthority(data.model, data.doc, "", authority, modelRef).allowed;
 
-  return frame(
-      <section className="wb-pane-right-62">
-        <div className={isFierros ? "wb-editorial-sheet" : "wb-editorial-sheet--lectura"}>
-          {/* Document Editorial Header */}
-          <header style={{ marginBottom: 36 }}>
-            <h1
-              className="wb-serif"
-              style={{
-                fontSize: 30,
-                fontWeight: 500,
-                letterSpacing: "-0.015em",
-                lineHeight: 1.25,
-                color: "var(--wb-ink)",
-                margin: "0 0 6px 0",
-              }}
-            >
-              <InlineEditableProse
-                value={docTitle}
-                canEdit={titleCanEdit}
-                onCommit={(next) => {
-                  if (titleField) void commit({ doc: data.id, model: data.model }, titleField, next);
-                }}
-              />
-            </h1>
-            {isFierros ? (
-              <p
-                className="wb-mono"
-                style={{
-                  fontSize: 11.5,
-                  color: "var(--wb-ink-muted)",
-                  margin: 0,
-                }}
-              >
-                {data.model} · {docEstado ? `${docEstado} · ` : ""}
-                <span style={{ color: "var(--wb-ink-tertiary)" }}>
-                  path: {data.path || `${data.doc}.md`}
-                </span>
-                {save.status === "saving" && " · guardando..."}
-                {save.status === "saved" && " · ✓ sincronizado"}
-              </p>
-            ) : (
-              <p className="wb-guardado" aria-live="polite" data-testid="prosa-save-status">
-                {save.status === "saving" ? "Guardando…" : save.status === "saved" ? "Guardado ✓" : " "}
-              </p>
-            )}
-            {soloLectura && (
-              <p className="wb-solo-lectura" data-testid="prosa-solo-lectura">
-                {SOLO_LECTURA}
-              </p>
-            )}
-            {avisoUnit < 0 && aviso}
-          </header>
-
-          {/* Document Body Segments via layoutSegments */}
+  // En lectura, la hoja se monta como la plantilla `detail-page` de Astryx: cabecera con el
+  // título editable y el estado de guardado, contenido editorial y, si hay conexiones, un
+  // panel lateral con ellas (en pantallas angostas ese panel pasa debajo del contenido).
+  const conectado = connectedLabels.length > 0 ? (
+    <div data-testid="prosa-conectado">
+      <Heading level={3}>Conectado con</Heading>
+      <p style={{ fontSize: 13, lineHeight: 1.6, color: "var(--wb-ink-body)", margin: "8px 0 0" }}>
+        {connectedLabels.map((label, i) => (
+          <React.Fragment key={label}>
+            {i > 0 && <span style={{ color: "var(--wb-border)" }}> · </span>}
+            <span>{label}</span>
+          </React.Fragment>
+        ))}
+      </p>
+    </div>
+  ) : null;
+  const cuerpo = (
           <div>
             {units.map((unit, idx) => (
               <RenderedLayoutUnit
@@ -340,48 +315,145 @@ export function ProsaWorkbenchView({
               />
             ))}
           </div>
+  );
+  const pieFierros = connectedLabels.length > 0 && (
+    <footer
+      style={{
+        marginTop: 56,
+        paddingTop: 20,
+        borderTop: "1px solid var(--wb-hairline)",
+      }}
+    >
+      <span
+        className="wb-mono"
+        style={{
+          fontSize: 10.5,
+          textTransform: "uppercase",
+          letterSpacing: "0.06em",
+          color: "var(--wb-ink-muted)",
+          display: "block",
+          marginBottom: 8,
+        }}
+      >
+        Conectado con
+      </span>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "6px 12px",
+          fontSize: 12,
+          color: "var(--wb-ink-body)",
+        }}
+      >
+        {connectedLabels.map((label, i) => (
+          <React.Fragment key={label}>
+            {i > 0 && <span style={{ color: "var(--wb-border)" }}>·</span>}
+            <span>{label}</span>
+          </React.Fragment>
+        ))}
+      </div>
+    </footer>
+  );
 
-          {/* Editorial Footer: Conectado con */}
-          {connectedLabels.length > 0 && (
-            <footer
-              style={{
-                marginTop: 56,
-                paddingTop: 20,
-                borderTop: "1px solid var(--wb-hairline)",
-              }}
-            >
-              <span
+  return frame(
+      <section className="wb-pane-right-62">
+        {isFierros ? (
+          <div className="wb-editorial-sheet">
+            <header style={{ marginBottom: 36 }}>
+              <h1
+                className="wb-serif"
+                style={{
+                  fontSize: 30,
+                  fontWeight: 500,
+                  letterSpacing: "-0.015em",
+                  lineHeight: 1.25,
+                  color: "var(--wb-ink)",
+                  margin: "0 0 6px 0",
+                }}
+              >
+                <InlineEditableProse
+                  value={docTitle}
+                  canEdit={titleCanEdit}
+                  onCommit={(next) => {
+                    if (titleField) void commit({ doc: data.id, model: data.model }, titleField, next);
+                  }}
+                />
+              </h1>
+              <p
                 className="wb-mono"
                 style={{
-                  fontSize: 10.5,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.06em",
+                  fontSize: 11.5,
                   color: "var(--wb-ink-muted)",
-                  display: "block",
-                  marginBottom: 8,
+                  margin: 0,
                 }}
               >
-                Conectado con
-              </span>
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: "6px 12px",
-                  fontSize: 12,
-                  color: "var(--wb-ink-body)",
-                }}
-              >
-                {connectedLabels.map((label, i) => (
-                  <React.Fragment key={label}>
-                    {i > 0 && <span style={{ color: "var(--wb-border)" }}>·</span>}
-                    <span>{label}</span>
-                  </React.Fragment>
-                ))}
-              </div>
-            </footer>
-          )}
-        </div>
+                {data.model} · {docEstado ? `${docEstado} · ` : ""}
+                <span style={{ color: "var(--wb-ink-tertiary)" }}>
+                  path: {data.path || `${data.doc}.md`}
+                </span>
+                {save.status === "saving" && " · guardando..."}
+                {save.status === "saved" && " · ✓ sincronizado"}
+              </p>
+              {avisoUnit < 0 && aviso}
+            </header>
+            {cuerpo}
+            {pieFierros}
+          </div>
+        ) : (
+          <Layout
+            height="fill"
+            contentWidth={760}
+            defaultHasDividers
+            header={
+              <LayoutHeader hasDivider padding={4} paddingBlockEnd={4}>
+                <Heading
+                  level={1}
+                  className="wb-serif"
+                  style={{
+                    fontSize: 30,
+                    fontWeight: 500,
+                    letterSpacing: "-0.015em",
+                    lineHeight: 1.25,
+                    margin: 0,
+                  }}
+                >
+                  <InlineEditableProse
+                    value={docTitle}
+                    canEdit={titleCanEdit}
+                    onCommit={(next) => {
+                      if (titleField) void commit({ doc: data.id, model: data.model }, titleField, next);
+                    }}
+                  />
+                </Heading>
+                <p className="wb-guardado" aria-live="polite" data-testid="prosa-save-status">
+                  {save.status === "saving" ? "Guardando…" : save.status === "saved" ? "Guardado ✓" : " "}
+                </p>
+                {soloLectura && (
+                  <p className="wb-solo-lectura" data-testid="prosa-solo-lectura">
+                    {SOLO_LECTURA}
+                  </p>
+                )}
+                {avisoUnit < 0 && aviso}
+              </LayoutHeader>
+            }
+            content={
+              <LayoutContent>
+                <div className="wb-editorial-sheet--lectura" style={{ padding: "28px 24px 72px" }}>
+                  {cuerpo}
+                  {esAngosto && conectado}
+                </div>
+              </LayoutContent>
+            }
+            end={
+              !esAngosto && conectado ? (
+                <LayoutPanel width={300} padding={4} hasDivider role="complementary">
+                  {conectado}
+                </LayoutPanel>
+              ) : undefined
+            }
+          />
+        )}
       </section>,
   );
 }
@@ -1071,42 +1143,29 @@ const StructuredTableBlock: React.FC<{
             {[segment.kind, segment.marker].filter(Boolean).join(" · ")}
           </span>
         </div>
-        <table className="wb-table">
-          <thead>
-            <tr>
-              {tableData.columns.map((col) => (
-                <th key={col}>{col}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {tableData.rows.map((row, rIdx) => (
-              <tr key={rIdx}>
-                {tableData.columns.map((col) => {
-                  const cellVal = String(row[col] ?? "");
-                  const parsedRef = parseDocRef(cellVal);
-                  return (
-                    <td key={col}>
-                      {parsedRef ? (
-                        <span
-                          className="wb-chip"
-                          style={{ cursor: "pointer" }}
-                          onClick={() => onSelectDoc(parsedRef.docId)}
-                        >
-                          {parsedRef.field
-                            ? `${parsedRef.docId}#${parsedRef.field}`
-                            : parsedRef.docId}
-                        </span>
-                      ) : (
-                        cellVal
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Table<Record<string, unknown>>
+          density="compact"
+          data={tableData.rows.map((row, idx) => ({ ...row, __fila: idx }))}
+          idKey={(row) => String(row.__fila)}
+          columns={tableData.columns.map((col) => ({
+            key: col,
+            header: col,
+            renderCell: (row: Record<string, unknown>) => {
+              const cellVal = String(row[col] ?? "");
+              const parsedRef = parseDocRef(cellVal);
+              return parsedRef ? (
+                <Button
+                  label={parsedRef.field ? `${parsedRef.docId}#${parsedRef.field}` : parsedRef.docId}
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onSelectDoc(parsedRef.docId)}
+                />
+              ) : (
+                cellVal
+              );
+            },
+          }))}
+        />
       </div>
     </div>
   );

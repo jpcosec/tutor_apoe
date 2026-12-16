@@ -1,6 +1,6 @@
 import type { WorkbenchLens } from "../workbench/ProsaWorkbenchView";
 
-export type WorkbenchViewId = "workbench" | "diagram" | "source" | "studio";
+export type WorkbenchViewId = "workbench" | "diagram" | "source" | "studio" | "packages";
 
 export interface WorkbenchRouteState {
   view: WorkbenchViewId;
@@ -23,6 +23,8 @@ export function parseWorkbenchHash(hash: string): WorkbenchRouteState {
     view = "source";
   } else if (pathPart === "studio" || pathPart === "models") {
     view = "studio";
+  } else if (pathPart === "packages" || pathPart === "paquetes") {
+    view = "packages";
   }
 
   const rawLens = params.get("lens");
