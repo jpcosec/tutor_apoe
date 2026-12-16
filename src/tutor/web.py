@@ -26,6 +26,7 @@ from pydantic import BaseModel
 from tutor import authoring, modules, wiki, world
 from tutor.agent import Conversation, TurnResult
 from tutor.surface import SurfaceView
+from tutor.usage import UsageLedger
 
 STATIC = Path(__file__).parent / "static"
 INDEX = STATIC / "index.html"
@@ -199,7 +200,7 @@ def create_app(kb_root: Path | str | None = None, model: str = "test", role: str
     chats: dict[str, Conversation] = {}
     conversations: dict[str, dict[str, Any]] = {}
     users: dict[str, list[str]] = {}
-    daily_usage: dict[tuple[str, str, str], int] = {}
+    usage = UsageLedger.from_env()
 
     def owner_of(request: Request) -> str:
         return str(getattr(request.state, "owner_token", "") or "")
@@ -359,11 +360,9 @@ def create_app(kb_root: Path | str | None = None, model: str = "test", role: str
             ip_limit = daily_ip_limit(limit)
             today = datetime.now(timezone.utc).date().isoformat()
             ip = request.client.host if request.client else ""
-            keys = [(k, cap) for k, cap in ((("owner", owner, today), limit), (("ip", ip, today), ip_limit)) if cap is not None]
-            if any(daily_usage.get(k, 0) >= cap for k, cap in keys):
+            counters = [(kind, key, cap) for kind, key, cap in (("owner", user_id, limit), ("ip", ip, ip_limit)) if cap is not None]
+            if counters and not usage.try_take(today, counters):
                 raise HTTPException(status_code=429, detail=DAILY_LIMIT_MESSAGE)
-            for k, _cap in keys:
-                daily_usage[k] = daily_usage.get(k, 0) + 1
             users.setdefault(user_id, [])
             if conv is None:
                 now = _now()
