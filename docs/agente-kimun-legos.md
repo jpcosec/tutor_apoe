@@ -77,6 +77,22 @@ principal n=20 → 0,80 / 1,00 / MRR 0,885; difíciles con átomo esperado n=6 �
 Como referencia, el selector Python actual (`benchmarks/results.json`): heurístico
 0,45 / 0,80 / 0,58 y embeddings 0,75 / 0,85 / 0,79 en el principal.
 
+## La Conversación de `tutor web` con `kimun search`
+
+Sin pasar al agente de legos, `tutor web` (y `tutor eval run`) puede elegir los átomos de cada
+turno con `kimun search` en vez de la heurística: `TUTOR_SELECTOR=kimun` o
+`tutor eval run --selector kimun`. Lo hace `src/tutor/selector_kimun.py`, que llama a
+`bb kimun search` sobre la porción admitida por el ruteador; la mesa registra
+`selector: kimun`. Necesita `bb` y haber corrido `bb setup-legos`; si falta algo, o kimun
+falla en un turno, sigue con la heurística. Cada turno suma unos 3–4 s de `bb`.
+
+Sobre las 20 preguntas de `benchmarks/apos_questions.yaml`, con `--model test --k 5`:
+
+| Selector | hit@1 | hit@5 | MRR | tag_hit@5 |
+|---|---|---|---|---|
+| heurística | 0,75 | 0,80 | 0,775 | 0,85 |
+| kimun | 0,80 | 1,00 | 0,8875 | 1,00 |
+
 ## Límites conocidos
 
 - La raíz del mundo es este repo: `can-read "own"` abre también las

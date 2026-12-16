@@ -160,7 +160,7 @@ def _reasoning_log(
         {"type": "role", "detail": role},
         {"type": "projection", "detail": projection},
         {"type": "turn", "detail": turn},
-        {"type": "selector", "detail": "llm" if selector is not None else "heuristic"},
+        {"type": "selector", "detail": getattr(selector, "kind", "llm") if selector is not None else "heuristic"},
         {"type": "admitted", "detail": len(entries)},
         {
             "type": "ledger",
@@ -309,7 +309,8 @@ class _SelectorAdapter:
     def select(
         self, role: str, question: str, step: str | None, pool: list[tuple[str, str]]
     ) -> list[str] | None:
-        chosen = self.inner.select(role, question, step, self._cut(question, pool))
+        candidates = pool if getattr(self.inner, "full_pool", False) else self._cut(question, pool)
+        chosen = self.inner.select(role, question, step, candidates)
         raw = getattr(self.inner, "last_scores", None) or {}
         self.last_scores = {self.keys.get(ref, ref): float(p) for ref, p in raw.items()}
         if chosen is None:
@@ -517,7 +518,8 @@ def _test_model(mesa: dict[str, Any]) -> Model:
 # --------------------------------------------------------------------------------------------
 
 
-#: `TUTOR_SELECTOR`: `heuristic` (default) · `jev` (exige Jev; sin key cae a heurística con warning)
+#: `TUTOR_SELECTOR`: `heuristic` (default) · `kimun` (`kimun search`; sin bb cae a heurística con warning)
+#: · `jev` (exige Jev; sin key cae a heurística con warning)
 #: · `auto` (Jev si hay `TYPESAFE_API_KEY` y el SDK; si no, heurística, sin ruido).
 SELECTOR_ENV = "TUTOR_SELECTOR"
 
@@ -527,6 +529,13 @@ def default_selector(k: int = 8) -> Selector | None:
     mode = os.environ.get(SELECTOR_ENV, "heuristic").strip().lower()
     if mode in ("", "heuristic", "none", "off"):
         return None
+    if mode == "kimun":
+        from .selector_kimun import KimunSelector, available
+
+        if not available():
+            log.warning("%s=kimun pero falta bb o `bb setup-legos`: uso heurística", SELECTOR_ENV)
+            return None
+        return KimunSelector(k=k)
     if mode not in ("jev", "auto"):
         log.warning("%s=%r desconocido; uso heurística", SELECTOR_ENV, mode)
         return None
