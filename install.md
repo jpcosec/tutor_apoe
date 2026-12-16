@@ -61,6 +61,7 @@ El cliente no manda `user_id` como credencial. Dos variables antes de publicar:
 | Variable | Efecto |
 |---|---|
 | `TUTOR_CHAT_DAILY_LIMIT` | Tope de turnos de chat por visitante y día (UTC). Sin definir = sin tope (uso local). Al pasarlo, la Conversación responde 429 y muestra el mensaje sin romperse. Ej.: `250` |
+| `TUTOR_CHAT_DAILY_LIMIT_IP` | Tope de turnos por IP de origen y día. Por defecto, 10 veces `TUTOR_CHAT_DAILY_LIMIT`: evita que alguien lo salte descartando la cookie, y deja conversar a varias personas detrás de una misma IP. Ej.: `2500` |
 | `TUTOR_CORS_ORIGINS` | Orígenes extra permitidos por CORS, separados por comas. Sin definir = solo mismo origen. Ej.: `https://ejemplo.org,https://www.ejemplo.org` |
 
 La cookie lleva `SameSite=Lax` y `Secure` cuando la petición llega por https.

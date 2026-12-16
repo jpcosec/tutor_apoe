@@ -116,3 +116,12 @@ def test_tope_diario_429(kb_root, monkeypatch: pytest.MonkeyPatch) -> None:
     assert third.json()["detail"] == DAILY_LIMIT_MESSAGE
     # El tope es por dueño: otro visitante sí puede conversar.
     assert TestClient(app).post("/api/chat", json={"message": "yo también"}).status_code == 200
+
+
+def test_tope_por_ip_sin_cookie(kb_root, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Descartar la cookie para estrenar dueño no salta el tope: la IP también cuenta."""
+    monkeypatch.setenv("TUTOR_CHAT_DAILY_LIMIT", "1")
+    monkeypatch.setenv("TUTOR_CHAT_DAILY_LIMIT_IP", "3")
+    app = create_app(kb_root, model="test")
+    codes = [TestClient(app).post("/api/chat", json={"message": f"m{i}"}).status_code for i in range(4)]
+    assert codes == [200, 200, 200, 429]

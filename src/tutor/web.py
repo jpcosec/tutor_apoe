@@ -70,6 +70,20 @@ def daily_chat_limit() -> int | None:
     return value if value >= 0 else None
 
 
+def daily_ip_limit(owner_limit: int | None) -> int | None:
+    """Tope diario por IP de origen: TUTOR_CHAT_DAILY_LIMIT_IP, o 10 veces el tope por
+    dueño. Cierra la vuelta de quien descarta la cookie para estrenar dueño en cada
+    petición; el margen deja conversar a varias personas detrás de una misma IP."""
+    raw = os.environ.get("TUTOR_CHAT_DAILY_LIMIT_IP", "").strip()
+    if raw:
+        try:
+            value = int(raw)
+            return value if value >= 0 else None
+        except ValueError:
+            pass
+    return None if owner_limit is None else owner_limit * 10
+
+
 class ChatRequest(BaseModel):
     message: str
     # `user_id` se acepta por compatibilidad con clientes viejos, pero se ignora:
@@ -185,7 +199,7 @@ def create_app(kb_root: Path | str | None = None, model: str = "test", role: str
     chats: dict[str, Conversation] = {}
     conversations: dict[str, dict[str, Any]] = {}
     users: dict[str, list[str]] = {}
-    daily_usage: dict[tuple[str, str], int] = {}
+    daily_usage: dict[tuple[str, str, str], int] = {}
 
     def owner_of(request: Request) -> str:
         return str(getattr(request.state, "owner_token", "") or "")
@@ -342,11 +356,14 @@ def create_app(kb_root: Path | str | None = None, model: str = "test", role: str
             if conv is not None and conv.get("_owner") != owner:
                 raise HTTPException(status_code=404, detail="conversation not found")
             limit = daily_chat_limit()
-            if limit is not None:
-                usage_key = (owner, datetime.now(timezone.utc).date().isoformat())
-                if daily_usage.get(usage_key, 0) >= limit:
-                    raise HTTPException(status_code=429, detail=DAILY_LIMIT_MESSAGE)
-                daily_usage[usage_key] = daily_usage.get(usage_key, 0) + 1
+            ip_limit = daily_ip_limit(limit)
+            today = datetime.now(timezone.utc).date().isoformat()
+            ip = request.client.host if request.client else ""
+            keys = [(k, cap) for k, cap in ((("owner", owner, today), limit), (("ip", ip, today), ip_limit)) if cap is not None]
+            if any(daily_usage.get(k, 0) >= cap for k, cap in keys):
+                raise HTTPException(status_code=429, detail=DAILY_LIMIT_MESSAGE)
+            for k, _cap in keys:
+                daily_usage[k] = daily_usage.get(k, 0) + 1
             users.setdefault(user_id, [])
             if conv is None:
                 now = _now()
