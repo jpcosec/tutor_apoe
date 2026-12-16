@@ -3,6 +3,8 @@ __pycache__/
 .deskops.log
 # Estado derivado del store de la raíz (aristas, secciones, journal, locks): sldb lo regenera.
 .sldb/runtime/
+# Índice SQLite del store de la raíz: derivado de store.yaml y del Markdown.
+.sldb/core/index.sqlite
 
 # KBs sldb de kbs/: los .md se versionan; el store, los índices y los vectores son derivados
 # (`python -m tutor.kb_build` los regenera; store_index.yaml lleva rutas absolutas).
