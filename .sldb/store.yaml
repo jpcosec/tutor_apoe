@@ -266,6 +266,7 @@ include:
   - desk/inbox/20261215-211723-alert-correcci-n-isa-no-es-builtin-en-declaraciones-usar-rdf-type.md
   - desk/inbox/20261215-213121-suggestion-isa-ya-es-builtin-en-declaraciones.md
   - desk/inbox/20261215-215326-suggestion-hecho-search-eval-y-title-desde-string-suelto.md
+  - desk/inbox/20261217-212629-alert-deskops-cambi-de-paquete-el-store-tiene-1-referencias-a-deskops-core-models-que-hay-que-migrar.md
 - model: PillDoc
   paths:
   - desk/contexts/pill-guardrail-kb-agent-packaging.md
