@@ -8,7 +8,7 @@ export TUTOR_EMBEDDER="${TUTOR_EMBEDDER:-hash}"
 step() { printf '\n== %s\n' "$*"; }
 
 step "deps externas presentes"
-python -c "import sldb, pron; print('sldb', sldb.__file__); print('pron', pron.__file__)"
+python -c "import sldb.api; print('sldb.api', sldb.api.__file__)"
 
 step "paquetes vendoreados importan"
 python -c "import ontology, cognitive, kb, embeddings, llm, agents, tools, semantics, context, tutor; print('ok')"
