@@ -46,7 +46,7 @@ def store_sources(root: Path) -> StoreSources:
     documents = sorted(
         (TrackedSource(model=d.model_name, name=d.name, path=d.path) for d in loaded), key=lambda s: s.path
     )
-    models = sldb.registered_models(store, pythonpath, loaded[0].model_name) if loaded else []
+    models = sldb.registered_models(store)
     return StoreSources(models=models, documents=documents)
 
 

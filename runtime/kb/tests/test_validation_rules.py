@@ -71,10 +71,11 @@ def test_v1_modelo_fuera_del_paquete_declarado(build_kb: Builder) -> None:
 
 
 @pytest.mark.spec("01-V1")
-def test_v1_modelo_no_importable_bloquea(build_kb: Builder) -> None:
+def test_v1_modelo_no_importable_bloquea(build_kb: Builder, monkeypatch: pytest.MonkeyPatch) -> None:
     root = build_kb(minimal())
-    index = root / ".sldb" / "core" / "store_index.yaml"
-    index.write_text(index.read_text().replace("minimal_models:Tool\n", "minimal_models:NoExiste\n"))
+    import minimal_models
+
+    monkeypatch.delattr(minimal_models, "Tool")
 
     with pytest.raises(KnowledgeBaseInvalid) as invalid:
         KnowledgeBase.open_lenient(root)

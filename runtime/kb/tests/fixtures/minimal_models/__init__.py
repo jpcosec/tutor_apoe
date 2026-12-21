@@ -3,7 +3,7 @@
 from typing import Any
 
 from pydantic import Field
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 from kb_base import CategoryDoc, ReferenceConversation, ToolTest
 

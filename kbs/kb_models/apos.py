@@ -16,7 +16,7 @@ from enum import StrEnum
 from typing import Annotated, Any
 
 from pydantic import Field, model_validator
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 from .provenance import Coverage, Provenance, render_coverage, render_provenance
 

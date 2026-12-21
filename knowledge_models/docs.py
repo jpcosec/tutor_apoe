@@ -2,7 +2,7 @@ from enum import StrEnum
 from typing import Annotated
 
 from pydantic import BaseModel, Field
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 
 class KnowledgeQuestion(StrEnum):

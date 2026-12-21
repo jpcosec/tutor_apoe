@@ -11,7 +11,7 @@ procedencia de un átomo apunta al `chunk_id` del que salió.
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 
 class SourceDoc(StructuredNLDoc):

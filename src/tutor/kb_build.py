@@ -30,7 +30,7 @@ Qué produce (ver `kbs/README.md`):
 - `categories/`: un `TagNamespaceDoc` por namespace de tag (de `tag-namespaces.yaml` o propio);
 - `agent/agent-tutor-apos.md`: el rol `tutor`, sembrado con la persona e instrucciones del pack `apos`
   la primera vez (para volver a sembrarlo, borra `agent/` antes de generar);
-- `projections/projection-tutor.md`: la `ProjectionDoc` de pron que el rol ve.
+- `projections/projection-tutor.md`: la `ProjectionDoc` que el rol ve.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ MODEL_REFS = (
     f"{MODELS_PACKAGE}.apos:BranchNode",
     f"{MODELS_PACKAGE}.governance:AgentDoc",
     f"{MODELS_PACKAGE}.kb_docs:TagNamespaceDoc",
-    "pron.models:ProjectionDoc",
+    "kb_models:ProjectionDoc",
     f"{MODELS_PACKAGE}.ingest:SourceDoc",
     f"{MODELS_PACKAGE}.ingest:SourceChunk",
     f"{MODELS_PACKAGE}.ingest:SourceOutline",
@@ -479,7 +479,7 @@ def write_kb(out: Path, plan: BuildPlan) -> dict[str, int]:
     store = init_store(out, force=True).store_path
     init_relations(store, pythonpath)
     for ref in MODEL_REFS:
-        add_model(store, ref, pythonpath=pythonpath, actor=ACTOR)
+        add_model(store, ref, pythonpath=pythonpath)
     for doc in plan.docs:
         if out / doc.path in kept:
             continue  # ya lo escribió una persona: no se pisa con el pack

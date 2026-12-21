@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Literal
 
 from pydantic import Field
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 
 class TagNamespaceDoc(StructuredNLDoc):

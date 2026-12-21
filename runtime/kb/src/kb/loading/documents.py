@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from pathlib import Path
 
-from sldb import StructuredNLDoc
+from kb.loading.sldb_gateway import StructuredNLDoc
 
 from kb.loading.sldb_gateway import LoadedDocument
 from kb.model.document import Document, document_ref

@@ -27,7 +27,7 @@ def test_typed_edges_are_real(tmp_path: Path) -> None:
     """Las aristas tipadas has_state se leen del índice real de SLDB, no de refs."""
     ms = build_machine_store(tmp_path)
     assert ms.store.is_dir()
-    from sldb.api.edges.edge_reading import edges_from
+    from sldb.api import edges_from
 
     typed = edges_from(ms.store, "MachineDoc:m1", relation="has_state", include_linked=False)
     assert len(typed) == 2

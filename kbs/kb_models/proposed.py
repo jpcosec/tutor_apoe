@@ -16,7 +16,7 @@ from __future__ import annotations
 from enum import StrEnum
 
 from pydantic import Field
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 from .apos import AtomQuestion, AtomTag
 

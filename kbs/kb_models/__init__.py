@@ -20,7 +20,7 @@ La jerarquía padre→hijo no es un campo del grafo: son `RelationDoc` de tipo `
 """
 
 from .apos import AtomQuestion, AtomTag, BranchNode, KnowledgeAtom, SourceAtom, provenance_items
-from .governance import AgentDoc, StaticSection
+from .governance import AgentDoc, ProjectionDoc, StaticSection
 from .ingest import OutlineEntry, SourceChunk, SourceDoc, SourceOutline
 from .kb_docs import TagNamespaceDoc
 from .proposed import ProposalStatus, ProposedAtom
@@ -34,6 +34,7 @@ __all__ = [
     "Coverage",
     "KnowledgeAtom",
     "OutlineEntry",
+    "ProjectionDoc",
     "ProposalStatus",
     "ProposedAtom",
     "Provenance",

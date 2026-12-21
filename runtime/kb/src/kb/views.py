@@ -11,7 +11,7 @@ import json
 from typing import Any
 
 from pydantic import BaseModel, Field, create_model
-from sldb import StructuredNLDoc
+from kb.loading.sldb_gateway import StructuredNLDoc
 
 from kb.loading import sldb_gateway as sldb
 

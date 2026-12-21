@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Literal
 
 from pydantic import BaseModel, Field
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 from .apos import AtomTag
 
@@ -74,3 +74,46 @@ summary: ⸢rev•summary⸥
     tags: list[AtomTag] = Field(default_factory=list, description="Tags editoriales (agent:<rol>).")
     provenance: str | None = Field(default=None, description="De dónde sale la declaración.")
     summary: str = Field(description="Una línea: qué hace este agente.")
+
+
+class ProjectionDoc(StructuredNLDoc):
+    """La porción de la KB visible para un rol del tutor."""
+
+    __family__ = "knowledge"
+    __semantics__ = {
+        "type": ["knowledge", "projection"],
+        "workspace": ["knowledge", "projections"],
+    }
+    __template__ = """---
+name: ⸢rev•name⸥
+stores: ⸢rev•stores⸥
+models: ⸢rev•models⸥
+relations: ⸢rev•relations⸥
+actions: ⸢rev•actions⸥
+aliases: ⸢rev•aliases⸥
+naming: ⸢rev•naming⸥
+display: ⸢rev•display⸥
+key: ⸢rev•key⸥
+matching: ⸢rev•matching⸥
+exposed: ⸢optrev•exposed⸥
+mutability: ⸢optrev•mutability⸥
+---
+
+# ⸢render•name⸥
+
+⸢rev•description⸥
+""".strip()
+
+    name: str = Field(description="Nombre de la proyección.")
+    stores: list[str] = Field(default_factory=lambda: ["local"], description="Stores visibles.")
+    models: list[str] = Field(default_factory=list, description="Modelos visibles.")
+    relations: list[dict[str, str]] = Field(default_factory=list, description="Relaciones visibles y su modo de acceso.")
+    actions: list[str] = Field(default_factory=list, description="Acciones declaradas.")
+    aliases: list[str] = Field(default_factory=list, description="Alias visibles.")
+    naming: dict[str, str] = Field(default_factory=dict, description="Reglas de nombres por modelo.")
+    display: dict[str, str] = Field(default_factory=dict, description="Reglas de presentación por modelo.")
+    key: dict[str, str] = Field(default_factory=dict, description="Campos de identificación por modelo.")
+    matching: dict[str, int | float] = Field(default_factory=dict, description="Parámetros de coincidencia.")
+    exposed: bool | None = Field(default=None, description="Visibilidad desde otros stores.")
+    mutability: int | None = Field(default=None, ge=0, le=3, description="Nivel de escritura permitido.")
+    description: str = Field(default="", description="Propósito y límites de la proyección.")

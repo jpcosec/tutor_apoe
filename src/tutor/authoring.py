@@ -17,7 +17,7 @@ Todo lo que recibe se valida con los modelos Pydantic de `kb_models` antes de es
 lo que devuelve son dicts serializables. Los errores de uso son `AuthoringError(message, hint)`.
 
 Rutas absolutas: igual que `kb_build`, el store se arma con `root.resolve()` y un `pythonpath`
-resuelto; `.sldb/core/store_index.yaml` queda con rutas de esta máquina y por eso es derivado
+resuelto; `.sldb/core/` contiene el índice derivado
 (`rebuild_kb` lo regenera desde los `.md`).
 """
 
@@ -193,8 +193,9 @@ class KbWriter:
         return document
 
     def registered_models(self) -> set[str]:
-        index = yaml.safe_load((self.store / "core" / "store_index.yaml").read_text(encoding="utf-8")) or {}
-        return {str(m["name"]) for m in index.get("models") or []}
+        from sldb.api import registered_models
+
+        return {model.name for model in registered_models(self.store)}
 
     # escritura ----------------------------------------------------------------------
 
@@ -220,7 +221,7 @@ class KbWriter:
         ref = next((r for r in MODEL_REFS if r.endswith(f":{model}")), None)
         if ref is None:
             raise AuthoringError(f"modelo desconocido: {model}", f"los modelos de la KB son {', '.join(FOLDERS)}")
-        add_model(self.store, ref, pythonpath=self.pythonpath, actor=ACTOR)
+        add_model(self.store, ref, pythonpath=self.pythonpath)
         self.invalidate()
 
     def write(self, doc: kb_build.Doc) -> None:
@@ -402,7 +403,7 @@ def _write_plan(path: Path, plan: kb_build.BuildPlan, refs: tuple[str, ...]) -> 
     store = init_store(path, force=True).store_path
     init_relations(store, pythonpath)
     for ref in refs:
-        add_model(store, ref, pythonpath=pythonpath, actor=ACTOR)
+        add_model(store, ref, pythonpath=pythonpath)
     for doc in plan.docs:
         create_document(store, doc.model, path / doc.path, doc.payload, name=doc.doc_name, pythonpath=pythonpath, actor=ACTOR)
 
@@ -487,7 +488,7 @@ def _write_store(path: Path, pythonpath: str, refs: tuple[str, ...]) -> None:
     store = init_store(path, force=True).store_path
     init_relations(store, pythonpath)
     for ref in refs:
-        add_model(store, ref, pythonpath=pythonpath, actor=ACTOR)
+        add_model(store, ref, pythonpath=pythonpath)
 
 
 _model_for_path = kb_build.model_for_path

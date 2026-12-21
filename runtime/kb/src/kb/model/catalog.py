@@ -13,7 +13,7 @@ class ModelInfo(BaseModel, frozen=True):
     base_models: list[str] = Field(description="Clases base registradas por sldb.")
     family: str | None = Field(description="__family__, si declara.")
     semantic_tags: list[str] = Field(description="Semántica del modelo, ordenada.")
-    documents_count: int = Field(description="Conteo que registra core/models/<M>.yaml.")
+    documents_count: int = Field(description="Conteo de documentos registrados en SLDB.")
     builtin: bool = Field(description="Modelo de sldb o pron, no de la KB.")
 
 

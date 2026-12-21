@@ -9,6 +9,10 @@ import kb
 
 GATEWAY = "loading/sldb_gateway.py"
 ALLOWED_EXCEPTIONS = {
+    "sldb.store.diagnostics",  # diagnóstico que no actualiza el derivado
+    "sldb.stores.store_check",  # formato del diagnóstico
+    "sldb.stores.corpus",  # proyecciones de texto
+    "sldb.stores.tags.matching.embedder_protocol",  # protocolo de embeddings
     "sldb.runtime.validation",  # Validator (§6.1)
     "sldb.core.exceptions",  # contrato de errores
     "sldb.models.builtin_relation_types",  # los 11 tipos estructurales (§3.2)

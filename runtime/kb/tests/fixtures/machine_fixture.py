@@ -10,7 +10,7 @@ _sequence = 0
 
 FIXTURE_MODELS = """
 from pydantic import Field
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 class MachineDoc(StructuredNLDoc):
     __family__ = "machine"

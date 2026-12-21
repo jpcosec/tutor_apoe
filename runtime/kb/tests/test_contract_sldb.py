@@ -5,27 +5,28 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from sldb.api import check_edges, resolve_model_ref
-from sldb.store.query import load_runtime_documents  # pyright: ignore[reportUnknownVariableType]
+import pytest
+
+from sldb.api import check_edges, load_runtime_documents
 
 from make_fixture import FIXTURES, Doc, KbSpec, minimal, relation_doc, relation_type
 
 
 def test_semantica_se_fusiona_por_mro(minimal_root: Path) -> None:
-    docs = load_runtime_documents(minimal_root / ".sldb", resolve_model_ref, str(FIXTURES), False)
+    docs = load_runtime_documents(minimal_root / ".sldb", str(FIXTURES))
     special = next(d for d in docs if d.name == "nota-b")
 
     assert "type.knowledge.note" in special.semantic_tags  # heredado de Note
 
 
-def test_c1_carga_omite_en_silencio_un_modelo_no_importable(build_kb: Callable[[KbSpec], Path]) -> None:
+def test_c1_carga_omite_un_modelo_no_importable_si_se_pide(build_kb: Callable[[KbSpec], Path], monkeypatch: pytest.MonkeyPatch) -> None:
     root = build_kb(minimal())
-    index = root / ".sldb" / "core" / "store_index.yaml"
-    index.write_text(index.read_text().replace("minimal_models:Tool\n", "minimal_models:NoExiste\n"))
+    import minimal_models
 
-    docs = load_runtime_documents(root / ".sldb", resolve_model_ref, str(FIXTURES), False)
+    monkeypatch.delattr(minimal_models, "Tool")
+    result = load_runtime_documents(root / ".sldb", str(FIXTURES), on_invalid="skip")
 
-    assert "tool-x" not in {d.name for d in docs}  # sin error: por eso el módulo cuenta (C1)
+    assert "tool-x" not in {d.name for d in result.documents}
 
 
 def test_c4_check_edges_comprueba_cardinalidad(build_kb: Callable[[KbSpec], Path]) -> None:

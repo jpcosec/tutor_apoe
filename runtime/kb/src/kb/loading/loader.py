@@ -6,12 +6,9 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from sldb import StructuredNLDoc
-
 from kb.declaration.manifest import KbManifest, load_manifest
 from kb.loading import sldb_gateway as sldb
 from kb.loading.documents import build_document
-from kb.loading.store_index import registered_models
 from kb.model.catalog import ModelInfo
 from kb.model.document import Document
 from kb.validation.report import ValidationError
@@ -27,7 +24,7 @@ class LoadedKb:
     store: Path
     pythonpath: Path
     models: list[ModelInfo]
-    model_types: dict[str, type[StructuredNLDoc]]
+    model_types: dict[str, type[sldb.StructuredNLDoc]]
     documents: list[Document]
     diagnosis: sldb.StoreDiagnosis
     fingerprint: str = ""
@@ -42,11 +39,14 @@ def load(root: Path) -> tuple[LoadedKb | None, list[ValidationError]]:
     store, pythonpath = root / STORE_DIR, manifest.resolved_pythonpath(root)
     if not store.is_dir():
         return None, [_v1(f"no hay store {STORE_DIR}/ en la KB")]
-    models = registered_models(store)
+    diagnosis = sldb.diagnose(store, root, pythonpath)
+    try:
+        models = sldb.model_catalog(store, pythonpath)
+    except sldb.SldbFailure as failure:
+        return None, [_v1(str(failure), origin="sldb")]
     model_types, errors = _import_models(store, models, pythonpath)
     if errors:
         return None, errors
-    diagnosis = sldb.diagnose(store, root, pythonpath)
     loaded = sldb.load_documents(store, pythonpath)
     errors = [*_check_counts(models, loaded), *_check_names(loaded)]
     if errors:
@@ -69,8 +69,8 @@ def load(root: Path) -> tuple[LoadedKb | None, list[ValidationError]]:
 
 def _import_models(
     store: Path, models: list[ModelInfo], pythonpath: Path
-) -> tuple[dict[str, type[StructuredNLDoc]], list[ValidationError]]:
-    types: dict[str, type[StructuredNLDoc]] = {}
+) -> tuple[dict[str, type[sldb.StructuredNLDoc]], list[ValidationError]]:
+    types: dict[str, type[sldb.StructuredNLDoc]] = {}
     errors: list[ValidationError] = []
     for model in models:
         try:

@@ -17,31 +17,38 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc as StructuredNLDoc
 from sldb.api import (
     add_model,
+    bare,
     check_edges,
-    check_store,
+    describe_model,
     init_relations,
     init_store,
     load_edge_index,
     load_registered_model,
     load_runtime_documents,
     rebuild_edges,
+    resolve_model_ref,
     track_document_file,
     untrack_document,
     update_store_indexes,
 )
+from sldb.api import registered_models as sldb_registered_models
 from sldb.api import store_fingerprint as sldb_store_fingerprint
-from sldb.api.corpus import Corpus, IndexProjection, fields_text, summary_text
-from sldb.api.matching import Embedder as Embedder
-from sldb.api.semantic import semantic_tag  # pyright: ignore[reportUnknownVariableType]
+from sldb.api import Corpus, IndexProjection
+from sldb.stores.corpus import fields_text, summary_text
+from sldb.stores.tags.matching.embedder_protocol import Embedder as Embedder
+from sldb.api import semantic_tag  # pyright: ignore[reportUnknownVariableType]
 from sldb.core.exceptions import SLDBError
 from sldb.models.builtin_relation_types import BUILTIN_RELATION_TYPES
 from sldb.runtime.validation import Validator
+from sldb.store.diagnostics import diagnose_store
+from sldb.stores.store_check import check_report, derived_prefixes
+
+from kb.model.catalog import ModelInfo
 
 BUILTIN_RELATION_NAMES: frozenset[str] = frozenset(str(row["name"]) for row in BUILTIN_RELATION_TYPES)
-_NODE_PREFIX = "sldb://document/"
 
 
 class SldbFailure(Exception):
@@ -121,7 +128,8 @@ def load_model(store: Path, model_name: str, pythonpath: Path) -> type[Structure
 
 
 def diagnose(store: Path, root: Path, pythonpath: Path) -> StoreDiagnosis:
-    result = check_store(store, root, str(pythonpath))
+    diagnosis = diagnose_store(store, resolve_model_ref, root, str(pythonpath), derived=derived_prefixes(store))
+    result = check_report(diagnosis, [], [])
     return StoreDiagnosis(
         damaged=[f"{d['model']}:{d['doc']}: {d['explain']}" for d in result["damaged"]],
         mismatched=[f"{m['doc']}: {m['kind']} no calza" for m in result["mismatched"]],
@@ -133,10 +141,13 @@ def diagnose(store: Path, root: Path, pythonpath: Path) -> StoreDiagnosis:
 
 def stale_documents(store: Path, root: Path, pythonpath: Path) -> list[str]:
     """`Modelo:nombre` de los documentos cuyo texto o campos ya no calzan con el índice."""
-    moved = {str(m["doc"]) for m in check_store(store, root, str(pythonpath))["mismatched"]}
-    keys = sldb_store_fingerprint(store).documents
-    return sorted(key for key in keys if key.partition(":")[2] in moved)
-
+    diagnosis = diagnose_store(store, resolve_model_ref, root, str(pythonpath), derived=derived_prefixes(store))
+    return sorted(
+        f"{model.name}:{document.name}"
+        for model in diagnosis.models
+        for document in model.documents
+        if document.note in ("data_mutation", "contract_mutation")
+    )
 
 def retrack_document(store: Path, pythonpath: Path, model: str, name: str, path: str, actor: str) -> None:
     """Vuelve a extraer un documento con su mismo modelo y ruta; no toca el `.md`."""
@@ -158,15 +169,11 @@ def edge_findings(store: Path) -> list[str]:
 
 def structural_edges(store: Path, relation_type: str) -> list[tuple[str, str]]:
     index = load_edge_index(store, include_linked=False)
-    return [(_bare(e.source), _bare(e.target)) for e in index.edges if e.relation == relation_type]
+    return [(bare(e.source), bare(e.target)) for e in index.edges if e.relation == relation_type]
 
 
 def render(model_type: type[StructuredNLDoc], payload: dict[str, Any]) -> str:
     return Validator(model_type).render(payload)
-
-
-def _bare(node_id: str) -> str:
-    return node_id.removeprefix(_NODE_PREFIX)
 
 
 @dataclass(frozen=True)
@@ -224,13 +231,28 @@ _SLDB_MODEL_PREFIX = "sldb."
 _RELATION_TYPE_MODEL = "RelationTypeDoc"
 
 
-def registered_models(store: Path, pythonpath: Path, any_model: str) -> list[str]:
-    """Las refs (`paquete:Clase`) de los modelos registrados en el store, en su orden."""
-    try:
-        registered = load_registered_model(store, any_model, str(pythonpath))
-    except (SLDBError, ImportError) as error:
-        raise SldbFailure(f"sldb no pudo leer los modelos: {error}") from error
-    return [str(entry.model_ref) for entry in registered.store_index.models]
+def model_catalog(store: Path, pythonpath: Path) -> list[ModelInfo]:
+    models = []
+    for entry in sldb_registered_models(store):
+        try:
+            detail = describe_model(store, entry.name, str(pythonpath))
+        except (SLDBError, ImportError, AttributeError) as error:
+            raise SldbFailure(f"no se pudo importar el modelo {entry.name}: {error}") from error
+        models.append(ModelInfo(
+            name=detail.name,
+            model_ref=detail.model_ref,
+            base_models=detail.base_models,
+            family=detail.family,
+            semantic_tags=sorted(detail.semantics),
+            documents_count=len(detail.documents),
+            builtin=detail.name == "ProjectionDoc" or detail.model_ref.startswith(("sldb.", "pron.")),
+        ))
+    return models
+
+
+def registered_models(store: Path) -> list[str]:
+    """Las refs de los modelos registrados en el store."""
+    return [entry.model_ref for entry in sldb_registered_models(store)]
 
 
 def is_structural(model_name: str, payload: dict[str, Any]) -> bool:
@@ -252,7 +274,7 @@ def build_store(
         init_relations(store, path)
         for ref in model_refs:
             if not ref.startswith(_SLDB_MODEL_PREFIX):
-                add_model(store, ref, pythonpath=path, actor=actor)
+                add_model(store, ref, pythonpath=path)
         for model, name, relative in documents:
             track_document_file(store, model, root / relative, name=name, pythonpath=path, actor=actor)
         update_store_indexes(store, pythonpath=path, wait=True)

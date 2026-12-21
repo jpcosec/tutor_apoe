@@ -1,5 +1,3 @@
--e third_party/sldb
--e third_party/pron
 -e runtime/ontology
 -e runtime/cognitive
 -e runtime/kb

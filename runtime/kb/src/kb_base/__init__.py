@@ -7,7 +7,7 @@ puede declarar los suyos propios sin heredar de aquí.
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 
 class CategoryDoc(StructuredNLDoc):

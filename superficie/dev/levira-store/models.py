@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 
 class FuenteDoc(StructuredNLDoc):

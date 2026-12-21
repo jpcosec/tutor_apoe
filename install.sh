@@ -5,7 +5,7 @@
 #   ./install.sh --check    solo comprueba una instalación existente
 #
 # Deja todo dentro de esta carpeta: un entorno de Python en .venv/ y las
-# dependencias sldb y pron en third_party/. No pide claves ni toca nada fuera
+# copia de SLDB en third_party/ cuando falta una instalación compartida. No pide claves ni toca nada fuera
 # del repositorio. Se puede volver a ejecutar las veces que haga falta.
 # Guía paso a paso: install.md
 set -euo pipefail
@@ -71,7 +71,7 @@ say "Creando el entorno de Python en .venv/"
 source .venv/bin/activate
 python -m pip install --quiet --upgrade pip
 
-say "Descargando sldb y pron a third_party/"
+say "Preparando SLDB"
 if ! command -v repo >/dev/null; then
   echo "La herramienta 'repo' no está instalada; se deja una copia en .venv/bin/"
   curl -fsSL "$REPO_URL" -o .venv/bin/repo || die "no se pudo descargar 'repo'. Revisa la conexión a internet"

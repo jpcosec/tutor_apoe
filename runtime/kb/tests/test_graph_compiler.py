@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from machine_fixture import build_machine_store, default_docs, default_edges
-from pydantic import ValidationError
+from sldb.core.exceptions import SLDBValidationError
 
 from kb import KnowledgeBase
 from kb.declarations import SldbDeclarations
@@ -98,7 +98,7 @@ def test_event_type_schema_tipado_invalido_no_entra(tmp_path: Path) -> None:
     for i, (model, name, fields) in enumerate(docs):
         if model == "EventTypeDoc":
             docs[i] = (model, name, {**fields, "payload_schema": [1, 2, 3]})
-    with pytest.raises(ValidationError):  # pydantic/sldb rechaza en create_document
+    with pytest.raises(SLDBValidationError):  # pydantic/sldb rechaza en create_document
         build_machine_store(tmp_path, docs=docs)
 
 
@@ -111,7 +111,7 @@ def test_guard_expression_invalido_no_entra(tmp_path: Path) -> None:
     for i, (model, name, fields) in enumerate(docs):
         if model == "TransitionDoc":
             docs[i] = (model, name, {**fields, "guard_refs": ["GuardDoc:g1"]})
-    with pytest.raises(ValidationError):
+    with pytest.raises(SLDBValidationError):
         build_machine_store(tmp_path, docs=docs, edges=default_edges())
 
 
