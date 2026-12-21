@@ -6,9 +6,9 @@ __pycache__/
 # Índices derivados del store de la raíz (sldb stores build los regenera desde store.yaml y el Markdown).
 .sldb/core/
 
-# KBs sldb de kbs/: los .md se versionan; el store, los índices y los vectores son derivados
-# (`python -m tutor.kb_build` los regenera; store_index.yaml lleva rutas absolutas).
-kbs/*/.sldb/
+# Las KBs conservan su declaración de SLDB; los índices y vectores se regeneran.
+kbs/*/.sldb/*
+!kbs/*/.sldb/store.yaml
 kbs/**/docs.*.json
 **/.embedding_cache/
 .env
