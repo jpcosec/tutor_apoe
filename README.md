@@ -18,7 +18,7 @@ La forma corta: `./install.sh` deja todo instalado en `.venv/` y comprobado (gu�
 [`install.md`](install.md)); los comandos quedan en `.venv/bin/`. A mano, en un entorno propio:
 
 ```bash
-./scripts/bootstrap_deps.sh         # sldb y pron vía google `repo` → third_party/
+./scripts/bootstrap_deps.sh         # reutiliza SLDB o lo instala por Google `repo`
 pip install -r requirements.txt     # paquetes vendoreados (runtime/) + tutor, editable
 export TUTOR_EMBEDDER=hash          # sin red; `fastembed` requiere el extra `embed`
 

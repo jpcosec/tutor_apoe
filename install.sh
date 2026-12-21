@@ -64,15 +64,22 @@ echo "git:    $(git --version)"
 echo "python: $("$python" --version) ($(command -v "$python"))"
 
 say "Creando el entorno de Python en .venv/"
-[ -x .venv/bin/python ] || "$python" -m venv .venv \
-  || die "no se pudo crear .venv. En Debian/Ubuntu instala antes el paquete python3-venv"
+if [ ! -x .venv/bin/python ]; then
+  venv_args=()
+  if "$python" -c 'from sldb.api import PackageDeclaration; raise SystemExit("declared_models" not in PackageDeclaration.model_fields)' 2>/dev/null; then
+    venv_args+=(--system-site-packages)
+  fi
+  "$python" -m venv "${venv_args[@]}" .venv \
+    || die "no se pudo crear .venv. En Debian/Ubuntu instala antes el paquete python3-venv"
+fi
 # Activar el entorno: de aquí en adelante `python` y `pip` son los de .venv.
 # shellcheck disable=SC1091
 source .venv/bin/activate
 python -m pip install --quiet --upgrade pip
 
 say "Preparando SLDB"
-if ! command -v repo >/dev/null; then
+if ! python -c 'from sldb.api import PackageDeclaration; raise SystemExit("declared_models" not in PackageDeclaration.model_fields)' 2>/dev/null \
+   && ! command -v repo >/dev/null; then
   echo "La herramienta 'repo' no está instalada; se deja una copia en .venv/bin/"
   curl -fsSL "$REPO_URL" -o .venv/bin/repo || die "no se pudo descargar 'repo'. Revisa la conexión a internet"
   chmod +x .venv/bin/repo

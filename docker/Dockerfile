@@ -1,5 +1,5 @@
 # Instalador aislado de tutor_apoe.
-# Prueba que el repo es autocontenido: sldb y pron entran por google `repo`
+# Prueba que el repo es autocontenido: SLDB entra por Google `repo`
 # desde el manifest versionado, el resto por pip. Sin llaves SSH ni modelos
 # descargados: el smoke test usa HashEmbedder y el modelo de prueba de pydantic-ai.
 #
@@ -41,7 +41,7 @@ COPY runtime ./runtime
 COPY src ./src
 # `kb_models` (el esquema de las KBs) se instala con el tutor: tiene que estar antes del `pip install`.
 COPY kbs/kb_models ./kbs/kb_models
-RUN pip install -q -r requirements.txt
+RUN pip install -q -e third_party/sldb -r requirements.txt
 
 # 3. Datos: la KB de APOS y la fuente de los átomos.
 COPY kbs ./kbs

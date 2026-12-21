@@ -17,7 +17,7 @@ Desde la carpeta del repositorio:
 ```
 
 Tarda entre 5 y 10 minutos. Deja todo dentro de esta carpeta: el entorno de Python en
-`.venv/` y las dependencias sldb y pron en `third_party/`. No pide claves ni toca nada
+`.venv/` y, cuando hace falta, SLDB en `third_party/`. No pide claves ni toca nada
 fuera del repositorio, y se puede volver a ejecutar las veces que haga falta.
 
 Al final construye la base de conocimiento, la valida y hace una pregunta de prueba. Si
@@ -74,5 +74,5 @@ La cookie lleva `SameSite=Lax` y `Secure` cuando la petición llega por https.
 | `falta git` o `falta curl` | Instálalos con el gestor de paquetes del sistema y vuelve a ejecutar `./install.sh` |
 | `hace falta Python 3.12 o más nuevo` | Instálalo desde <https://www.python.org/downloads/> |
 | `no se pudo crear .venv` | En Debian o Ubuntu: `sudo apt install python3-venv` |
-| `no se pudo descargar 'repo'` o falla la descarga de sldb y pron | Revisa la conexión y vuelve a ejecutar; si sigue, pide ayuda a JP |
+| `no se pudo descargar 'repo'` o falla la descarga de SLDB | Revisa la conexión y vuelve a ejecutar; si sigue, pide ayuda a JP |
 | `KB inválida` con `hash_d no calza` | `.venv/bin/tutor kb build` reconstruye la base derivada |
